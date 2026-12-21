@@ -108,8 +108,13 @@ def find_aspects(points: list[dict]) -> list[dict]:
     return result
 
 
-def natal_chart(birth: Birth) -> dict:
-    """Полная натальная карта: точки, дома, углы, аспекты."""
+def natal_chart(birth: Birth, at: tuple[float, float] | None = None) -> dict:
+    """Полная натальная карта: точки, дома, углы, аспекты.
+
+    at — (широта, долгота) для релокации: момент рождения тот же, а дома и углы
+    считаются для другого места. Планеты и аспекты между ними от места не зависят.
+    """
+    house_lat, house_lon = at if at else (birth.lat, birth.lon)
     swe.set_ephe_path(EPHE_PATH)
     utc = to_utc(birth)
     jd = julian_day(utc)
@@ -136,10 +141,10 @@ def natal_chart(birth: Birth) -> dict:
     houses, angles, house_system = [], [], None
     if time_known:
         try:
-            cusps, ascmc = swe.houses_ex(jd, birth.lat, birth.lon, HOUSE_SYSTEM)
+            cusps, ascmc = swe.houses_ex(jd, house_lat, house_lon, HOUSE_SYSTEM)
             house_system = "placidus"
         except swe.Error:
-            cusps, ascmc = swe.houses_ex(jd, birth.lat, birth.lon, HOUSE_FALLBACK)
+            cusps, ascmc = swe.houses_ex(jd, house_lat, house_lon, HOUSE_FALLBACK)
             house_system = "porphyry"
         cusps = list(cusps)
         if len(cusps) == 13:                 # pysweph отдаёт куспиды с 1-го индекса, 0-й пустой

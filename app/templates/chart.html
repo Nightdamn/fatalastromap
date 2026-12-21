@@ -87,6 +87,20 @@
   <p class="note legend"><span class="asp-mark hard"></span>напряжённые <span class="asp-mark soft"></span>гармоничные <span class="asp-mark neutral"></span>соединения</p>
 </section>
 
+{% if chart.time_known %}
+<section class="sheet reloc-box">
+  <h2>Релокация</h2>
+  <p class="note">Как изменится карта, если жить в другом городе: новый асцендент, Середина неба и дома планет.</p>
+  <form method="get" action="/c/{{ row.slug }}/reloc" autocomplete="off" data-birth class="reloc-form">
+    <label class="field city-field"><span class="field-label">Город</span>
+      <input name="place" data-role="place" placeholder="Например, Дананг" required role="combobox" aria-autocomplete="list" aria-expanded="false">
+      <ul class="suggest" role="listbox" data-role="suggest" hidden></ul></label>
+    <input type="hidden" name="lat" data-role="lat"><input type="hidden" name="lon" data-role="lon"><input type="hidden" data-role="tz">
+    <button class="btn btn-line" type="submit">Пересчитать для города</button>
+  </form>
+</section>
+{% endif %}
+
 <section class="sheet reading">
   {% set titles = {'angles': 'Асцендент и Середина неба', 'planets': 'Планеты', 'empty': 'Пустые дома'} %}
   {% for key in ['angles', 'planets', 'karmic', 'empty'] %}
@@ -148,4 +162,4 @@
   {% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script>{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ row.name or 'Карта' }}: релокация — {{ place }} — Fatal Astro Map{% endblock %}
+{% block content %}
+<section class="plate">
+  <div class="plate-in">
+    <figure class="plate-fig">
+      {{ svg | safe }}
+      <figcaption>
+        <b>Релокация · {{ place }}</b>
+        <span>{{ row.name or 'Натальная карта' }}, {{ row.birth_date[8:10] }}.{{ row.birth_date[5:7] }}.{{ row.birth_date[:4] }}, {{ row.birth_time }}</span>
+        <span>{{ '%.4f' % lat }}°, {{ '%.4f' % lon }}°</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sheet chart-top">
+  <h1 class="pair-title">Релокация: {{ place }}</h1>
+  <p class="lead">Момент рождения тот же, поэтому планеты остаются в своих знаках и аспекты между ними не меняются. Меняются асцендент, Середина неба и дома, то есть то, в каких сферах жизни работают планеты.</p>
+</section>
+
+<section class="sheet catalog">
+  <h2>Что меняется</h2>
+  <table class="cat">
+    <thead><tr><th>Точка</th><th>Место рождения</th><th>{{ place.split(",")[0] }}</th></tr></thead>
+    <tbody>
+    {% for a in diff.angles %}
+      <tr class="{% if a.changed %}row-changed{% endif %}"><td><span class="cell-abbr">{{ a.was.glyph }}</span>{{ a.name }}</td>
+        <td>{{ glyph(a.was.sign, 'gl gl-cell') }}{{ a.was.sign_name }} {{ a.was.deg_text }}</td>
+        <td>{{ glyph(a.now.sign, 'gl gl-cell') }}{{ a.now.sign_name }} {{ a.now.deg_text }}</td></tr>
+    {% endfor %}
+    {% for h in diff.houses %}
+      <tr class="row-changed"><td>{{ glyph(h.key, 'gl gl-cell') }}{{ h.name }}</td><td>{{ h.was }} дом</td><td>{{ h.now }} дом · {{ house_name(h.now) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if not diff.houses %}<p class="note">Все планеты остаются в тех же домах.</p>{% endif %}
+
+  {% if diff.gained or diff.lost %}
+  <h2>Аспекты к асценденту и MC</h2>
+  <ul class="chart-list">
+    {% for x in diff.gained %}<li><span class="asp-mark {{ x.nature }}"></span>Появляется: {{ x.a_name }}, {{ x.aspect_name }}, {{ x.b_name }} <span class="muted">орбис {{ x.orb_text }}</span></li>{% endfor %}
+    {% for x in diff.lost %}<li class="muted"><span class="asp-mark {{ x.nature }}"></span>Пропадает: {{ x.a_name }}, {{ x.aspect_name }}, {{ x.b_name }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="sheet reading">
+  {% if reading %}
+  <h2>Как это работает здесь</h2>
+  {% for t in reading %}
+  <article class="entry">
+    <h3>{% if t.key %}{{ glyph(t.key, 'gl gl-head') }}{% endif %}{{ t.title }}</h3>
+    {% for para in t.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}
+  </article>
+  {% endfor %}
+  {% else %}
+  <p>Здесь карта почти не меняется: асцендент, Середина неба и дома планет те же, что и в месте рождения.</p>
+  {% endif %}
+</section>
+
+<section class="sheet chart-end">
+  <a class="btn btn-line" href="/c/{{ row.slug }}">Вернуться к натальной карте</a>
+</section>
+{% endblock %}

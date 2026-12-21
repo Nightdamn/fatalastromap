@@ -91,3 +91,10 @@ def test_selena_matches_geocult():
 def test_south_node_opposite_north():
     c = natal_chart(J2000)
     assert (point(c, "south_node")["lon"] - point(c, "node")["lon"]) % 360 == pytest.approx(180)
+
+
+def test_relocation_changes_houses_not_planets():
+    birth = Birth(date(1985, 8, 14), time(23, 10), 59.93, 30.33, "Europe/Moscow")
+    home, danang = natal_chart(birth), natal_chart(birth, at=(16.07, 108.22))
+    assert [p["lon"] for p in home["points"]] == [p["lon"] for p in danang["points"]]
+    assert home["angles"][0]["lon"] != danang["angles"][0]["lon"]       # асцендент другой

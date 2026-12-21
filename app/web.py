@@ -301,3 +301,58 @@ def pay(request: Request, tier: int):
     except billing.BillingError as e:
         return page(request, "pricing.html", status=422, demo=settings.payments_demo, error=str(e))
     return _redirect("/account?paid=1")
+
+
+# ---------- релокация ----------
+
+def relocation_diff(natal: dict, moved: dict) -> dict:
+    """Что меняется при переезде: углы, дома планет, аспекты к асценденту и MC."""
+    from .astro.constants import PLANETS
+    angles = []
+    for a, b in zip(natal["angles"], moved["angles"]):
+        angles.append({"key": a["key"], "name": a["name"], "was": a, "now": b, "changed": a["sign"] != b["sign"]})
+    houses = []
+    for a, b in zip(natal["points"], moved["points"]):
+        if a["key"] in PLANETS and a.get("house") != b.get("house"):
+            houses.append({"key": a["key"], "name": a["name"], "was": a.get("house"), "now": b.get("house"),
+                           "sign_in": a["sign_in"]})
+
+    def angle_aspects(chart):
+        return {(x["a"], x["aspect"], x["b"]): x for x in chart["aspects"] if {"asc", "mc"} & {x["a"], x["b"]}}
+    old, new = angle_aspects(natal), angle_aspects(moved)
+    return {"angles": angles, "houses": houses,
+            "gained": [new[k] for k in new if k not in old], "lost": [old[k] for k in old if k not in new]}
+
+
+@router.get("/c/{slug}/reloc", response_class=HTMLResponse)
+def relocation(request: Request, slug: str, place: str = "", lat: str = "", lon: str = ""):
+    row = _load_chart(slug)
+    if not row:
+        return page(request, "not_found.html", status=404)
+    if not row["birth_time"]:
+        return _redirect(f"/c/{slug}")
+    try:
+        la, lo = float(lat.replace(",", ".")), float(lon.replace(",", "."))
+        assert -90 <= la <= 90 and -180 <= lo <= 180
+    except (ValueError, AssertionError):
+        return _redirect(f"/c/{slug}")
+    clock = datetime.strptime(row["birth_time"], "%H:%M").time()
+    birth = Birth(date.fromisoformat(row["birth_date"]), clock, row["lat"], row["lon"], row["tz"])
+    natal, moved = natal_chart(birth), natal_chart(birth, at=(la, lo))
+    diff = relocation_diff(natal, moved)
+    mode = _mode(request)
+    gender = row.get("gender")
+    reading = []
+    for a in diff["angles"]:
+        if a["changed"]:
+            name = "Асцендент" if a["key"] == "asc" else "Середина неба"
+            text = texts.get(f"{a['key']}.{a['now']['sign']}", mode, gender)
+            if text:
+                reading.append({"title": f"{name} {a['now']['sign_in']}", "text": text})
+    for h in diff["houses"]:
+        text = texts.get(f"{h['key']}.house{h['now']}", mode, gender)
+        if text:
+            reading.append({"title": f"{h['name']} в {h['now']} доме · {texts.house_name(h['now'])}",
+                            "key": h["key"], "text": text})
+    return page(request, "reloc.html", row=row, chart=moved, svg=chart_svg.render(moved, f"Релокация: {place}"),
+                diff=diff, reading=reading, place=place.strip()[:200] or f"{la:.2f}, {lo:.2f}", lat=la, lon=lo)

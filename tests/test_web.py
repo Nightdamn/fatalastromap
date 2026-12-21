@@ -88,3 +88,13 @@ def test_delete_chart_only_by_owner():
     assert r.headers["location"] == "/account?deleted=1"
     assert owner.get(f"/c/{slug}").status_code == 404
     assert slug not in owner.get("/account").text
+
+
+def test_relocation_page():
+    r = client.post("/chart", data={"birth_date": "14.08.1985", "birth_time": "23:10", "lat": "59.93",
+                                     "lon": "30.33", "tz": "Europe/Moscow", "gender": "m"}, follow_redirects=False)
+    slug = r.headers["location"].split("/")[-1]
+    page = client.get(f"/c/{slug}/reloc", params={"place": "Дананг", "lat": "16.068", "lon": "108.212"})
+    assert page.status_code == 200 and "Что меняется" in page.text
+    bad = client.get(f"/c/{slug}/reloc", params={"lat": "abc", "lon": "1"}, follow_redirects=False)
+    assert bad.status_code == 303

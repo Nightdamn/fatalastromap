@@ -253,6 +253,12 @@ button.switch-opt:hover { background: var(--paper-2); }
 .tier-act { width: 1%; white-space: nowrap; }
 .tier-act .btn { width: auto; }
 
+/* релокация */
+.reloc-form { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+.reloc-form .field { margin: 0; }
+@media (max-width: 560px) { .reloc-form { grid-template-columns: 1fr; } }
+.cat .row-changed td { background: var(--paper-2); }
+
 /* совместимость */
 .kind-switch { margin-top: 18px; max-width: 360px; }
 .kind-switch .seg-opt { text-decoration: none; }
