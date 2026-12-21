@@ -28,6 +28,14 @@
       <input name="name" maxlength="80" placeholder="Например: я, мама, бывший" value="{{ form.name or '' }}">
     </label>
 
+    <fieldset class="field gender">
+      <legend class="field-label">Пол <i>*</i></legend>
+      <div class="seg">
+        <label class="seg-opt"><input type="radio" name="gender" value="f" {% if form.gender == 'f' %}checked{% endif %} required><span>Женский</span></label>
+        <label class="seg-opt"><input type="radio" name="gender" value="m" {% if form.gender == 'm' %}checked{% endif %}><span>Мужской</span></label>
+      </div>
+    </fieldset>
+
     <div class="pair">
       <label class="field">
         <span class="field-label">Дата рождения <i>*</i></span>

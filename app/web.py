@@ -144,6 +144,8 @@ def _parse_birth(form: dict) -> tuple[Birth, str | None]:
         raise ValueError("Выберите город из подсказок или введите координаты")
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("Широта — от −90 до 90, долгота — от −180 до 180")
+    if form["gender"] not in ("m", "f"):
+        raise ValueError("Выберите пол: от него зависят обращение и часть трактовок")
     tz = form["tz"] or geo.tz_for(lat, lon)
     try:
         ZoneInfo(tz or "")
@@ -155,9 +157,10 @@ def _parse_birth(form: dict) -> tuple[Birth, str | None]:
 @router.post("/chart")
 def create_chart(request: Request, name: str = Form(""), birth_date: str = Form(""),
                  birth_time: str = Form(""), time_unknown: str = Form(""), place: str = Form(""),
-                 lat: str = Form(""), lon: str = Form(""), tz: str = Form("")):
+                 lat: str = Form(""), lon: str = Form(""), tz: str = Form(""), gender: str = Form("")):
     form = dict(name=name.strip()[:80], birth_date=birth_date, birth_time=birth_time,
-                time_unknown=bool(time_unknown), place=place.strip()[:200], lat=lat, lon=lon, tz=tz)
+                time_unknown=bool(time_unknown), place=place.strip()[:200], lat=lat, lon=lon, tz=tz,
+                gender=gender)
     try:
         birth, time_str = _parse_birth(form)
     except ValueError as e:
@@ -165,10 +168,10 @@ def create_chart(request: Request, name: str = Form(""), birth_date: str = Form(
     user = accounts.current_user(request)
     slug = secrets.token_urlsafe(8)
     with tx() as conn:
-        ex(conn, """INSERT INTO charts (slug, user_id, name, birth_date, birth_time, place, lat, lon, tz)
-                    VALUES (?,?,?,?,?,?,?,?,?)""",
+        ex(conn, """INSERT INTO charts (slug, user_id, name, birth_date, birth_time, place, lat, lon, tz, gender)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)""",
            (slug, user["id"] if user else None, form["name"], birth.day.isoformat(), time_str,
-            form["place"], birth.lat, birth.lon, birth.tz))
+            form["place"], birth.lat, birth.lon, birth.tz, form["gender"]))
     resp = _redirect(f"/c/{slug}")
     if not user:
         guest = [s for s in (request.cookies.get(GUEST_COOKIE) or "").split(",") if s][-19:]
@@ -194,7 +197,8 @@ def show_chart(request: Request, slug: str):
     tier = billing.user_tier(user["id"]) if user else 0
     mode = _mode(request)
     return page(request, "chart.html", row=row, chart=chart, svg=chart_svg.render(chart),
-                interp=texts.for_chart(chart, mode), amulets=amulets.recommend(chart, tier, mode),
+                interp=texts.for_chart(chart, mode, row.get("gender")),
+                amulets=amulets.recommend(chart, tier, mode, row.get("gender")),
                 is_owner=bool(user and row["user_id"] == user["id"]))
 
 

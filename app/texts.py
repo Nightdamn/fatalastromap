@@ -13,6 +13,7 @@ clean («прилично») и raw («без цензуры», 18+). Подро
 """
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -45,8 +46,29 @@ def aspect_key(a: str, aspect: str, b: str) -> str:
     return f"aspect.{a}.{aspect}.{b}"
 
 
+# Разметка рода в текстах: {мужская форма|женская форма}, например «ты {готов|готова}».
+GENDER_RE = re.compile(r"\{([^{}|]*)\|([^{}|]*)\}")
+
+
+def apply_gender(text: str, gender: str | None) -> str:
+    """Подставить форму по полу. Пол неизвестен (старые карты) — обе формы через косую черту."""
+    if gender == "m":
+        return GENDER_RE.sub(r"\1", text)
+    if gender == "f":
+        return GENDER_RE.sub(r"\2", text)
+    return GENDER_RE.sub(lambda m: f"{m[1]}/{m[2]}" if m[1] != m[2] else m[1], text)
+
+
 def _pick(item: dict, mode: str) -> str:
     return (item.get(mode) or item.get("clean") or "").strip()
+
+
+# Гендерные трактовки (классическая астрология): у мужчины Венера — кого выбираешь, Луна — с кем
+# надолго; у женщины то же показывают Марс и Солнце. Ключи partner.<m|f>.<планета>.<знак>.
+PARTNER = {
+    "m": {"venus": "Кого ты выбираешь", "moon": "С кем надолго"},
+    "f": {"mars": "Кого ты выбираешь", "sun": "С кем надолго"},
+}
 
 
 @lru_cache(maxsize=1)
@@ -77,7 +99,7 @@ INSTRUMENTAL = {
 }
 
 
-def for_chart(chart: dict, mode: str = "clean") -> dict:
+def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> dict:
     """Трактовки для карты по разделам и счётчик ещё не написанных.
 
     Раздел planets — микропосты: по одному на планету, в каждом сводка, трактовка
@@ -93,7 +115,7 @@ def for_chart(chart: dict, mode: str = "clean") -> dict:
         nonlocal missing
         item = texts.get(key)
         if item and _pick(item, mode):
-            return _pick(item, mode)
+            return apply_gender(_pick(item, mode), gender)
         missing += 1
         return None
 
@@ -115,6 +137,11 @@ def for_chart(chart: dict, mode: str = "clean") -> dict:
             house_text = text_of(f"{p['key']}.house{house}")
             if house_text:
                 parts.append({"label": f"{house} дом · {house_name(house)}", "text": house_text})
+        partner_label = PARTNER.get(gender or "", {}).get(p["key"])
+        if partner_label:
+            partner_text = text_of(f"partner.{gender}.{p['key']}.{p['sign']}")
+            if partner_text:
+                parts.append({"label": partner_label, "text": partner_text})
         title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
         post = {"key": p["key"], "sign": p["sign"], "title": title,
                 "summary": summary(p, house), "parts": parts}

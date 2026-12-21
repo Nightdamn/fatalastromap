@@ -8,7 +8,8 @@ client = TestClient(app, base_url="http://testserver")
 
 def test_build_chart_as_guest_then_register_claims_it():
     r = client.post("/chart", data={"name": "Тест", "birth_date": "01.01.2000", "birth_time": "15:00",
-                                     "place": "Москва", "lat": "55.7558", "lon": "37.6173", "tz": ""},
+                                     "place": "Москва", "lat": "55.7558", "lon": "37.6173", "tz": "",
+                                     "gender": "f"},
                     follow_redirects=False)
     assert r.status_code == 303
     url = r.headers["location"]
@@ -26,7 +27,7 @@ def test_build_chart_as_guest_then_register_claims_it():
 
 def test_bad_date_shows_error():
     r = client.post("/chart", data={"birth_date": "31.02.2000", "birth_time": "12:00",
-                                     "lat": "55", "lon": "37"})
+                                     "lat": "55", "lon": "37", "gender": "m"})
     assert r.status_code == 422
     assert "Такой даты не бывает" in r.text
 
@@ -55,3 +56,17 @@ def test_index_sky_falls_back_to_moscow():
     assert r.status_code == 200
     assert "Небо сейчас · Москва" in r.text
     assert "асцендент" in r.text
+
+
+def test_gender_required():
+    r = client.post("/chart", data={"birth_date": "01.01.2000", "birth_time": "12:00",
+                                     "lat": "55.75", "lon": "37.62", "tz": "Europe/Moscow"})
+    assert r.status_code == 422 and "Выберите пол" in r.text
+
+
+def test_gender_markup():
+    from app.texts import apply_gender
+    t = "Ты {готов|готова} и {сам|сама} знаешь"
+    assert apply_gender(t, "m") == "Ты готов и сам знаешь"
+    assert apply_gender(t, "f") == "Ты готова и сама знаешь"
+    assert apply_gender(t, None) == "Ты готов/готова и сам/сама знаешь"

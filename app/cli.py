@@ -36,12 +36,18 @@ def check_content() -> int:
     order = PLANETS + ["asc"]
     valid |= {f"aspect.{a}.{asp[0]}.{b}" for i, a in enumerate(order) for b in order[i + 1:] for asp in ASPECTS}
     valid -= IMPOSSIBLE_ASPECTS
+    for g, planets in texts.PARTNER.items():
+        valid |= {f"partner.{g}.{p}.{s}" for p in planets for s in SIGN_KEYS}
     for key, item in items.items():
         if key not in valid:
             print(f"неизвестный ключ: {key}"); errors += 1
         for f in ("title", "meaning", "clean", "raw"):
             if not item.get(f):
                 print(f"{key}: нет поля {f}"); errors += 1
+        for f in ("clean", "raw"):
+            leftover = texts.GENDER_RE.sub("", item.get(f) or "")
+            if "{" in leftover or "}" in leftover:
+                print(f"{key}.{f}: сломана разметка рода {{м|ж}}"); errors += 1
     m = texts.meta()
     for p in PLANETS:
         if p not in m["planets"]:

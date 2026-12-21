@@ -21,6 +21,7 @@ from urllib.parse import quote
 import yaml
 
 from .astro.calc import angle_between
+from .texts import apply_gender
 from .astro.constants import (ASPECT_BY_KEY, COMBUST_ORB, DIGNITY_NAMES, POINT_BY_KEY, POINTS,
                               RULERS, WEAK_HOUSES)
 
@@ -101,7 +102,7 @@ def _shop_links(query: str) -> list[dict]:
     ]
 
 
-def recommend(chart: dict, tier: int, mode: str = "clean") -> list[dict]:
+def recommend(chart: dict, tier: int, mode: str = "clean", gender: str | None = None) -> list[dict]:
     """Рекомендации для карты с учётом уровня подписки.
 
     Закрытые поля не отдаются вовсе (их нет в ответе), а в locked указано,
@@ -117,7 +118,7 @@ def recommend(chart: dict, tier: int, mode: str = "clean") -> list[dict]:
             "planet_name": POINT_BY_KEY[issue["planet"]][2],
             "glyph": POINT_BY_KEY[issue["planet"]][3],
             "reasons": issue["reasons"],
-            "text": (text.get(mode) or text.get("clean") or "").strip(),
+            "text": apply_gender((text.get(mode) or text.get("clean") or "").strip(), gender),
             "locked": [],
         }
         full = {
