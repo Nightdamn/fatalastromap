@@ -12,3 +12,5 @@ data/*.db-*
 .impeccable/decision-payload.json
 .impeccable/mocks/
 .impeccable/questions/
+data/*.mmdb
+data/*.tmp

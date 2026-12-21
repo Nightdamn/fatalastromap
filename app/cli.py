@@ -1,6 +1,7 @@
 """Служебные команды: python -m app.cli <команда>
 
   import-cities   скачать базу городов GeoNames и залить в таблицу cities
+  import-geoip    скачать базу IP→город DB-IP Lite (раз в месяц) для «неба сейчас»
   check-content   проверить файлы трактовок и амулетов (ключи, обязательные поля)
   grant <email> <tier> [days]   выдать подписку вручную (для тестов и поддержки)
 """
@@ -9,7 +10,7 @@ from __future__ import annotations
 import sys
 from datetime import datetime, timedelta, timezone
 
-from . import amulets, geo, migrate, texts
+from . import amulets, geo, geoip, migrate, texts
 from .astro.constants import ASPECTS, PLANETS, SIGN_KEYS
 from .db import ex, q1, tx
 
@@ -80,6 +81,8 @@ def main(argv: list[str]) -> None:
     cmd = argv[0] if argv else ""
     if cmd == "import-cities":
         print(f"городов загружено: {geo.import_cities()}")
+    elif cmd == "import-geoip":
+        print(f"база IP: {geoip.download()}")
     elif cmd == "check-content":
         sys.exit(1 if check_content() else 0)
     elif cmd == "grant" and len(argv) >= 3:

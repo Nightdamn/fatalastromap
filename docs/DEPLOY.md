@@ -8,6 +8,7 @@
 |---|---|
 | Код | `/opt/fatalastromap` (git clone этого репозитория) |
 | База | `/opt/fatalastromap/data/fatalastromap.db` |
+| База IP→город | `/opt/fatalastromap/data/geoip.mmdb` (DB-IP Lite), обновляется 3-го числа cron-ом `/etc/cron.d/fatalastromap-geoip`, сервис подхватывает файл без перезапуска |
 | Настройки | `/opt/fatalastromap/.env` (образец — `.env.example`) |
 | Сервис | `fatalastromap.service`, порт 8092, пользователь `fatalastromap` |
 | nginx | `/etc/nginx/sites-available/fatalastromap` из `deploy/nginx.conf` |
@@ -34,6 +35,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # pysweph �
 cp .env.example .env && mkdir -p data
 chown -R fatalastromap:fatalastromap /opt/fatalastromap
 sudo -u fatalastromap bash -c "set -a; . ./.env; set +a; .venv/bin/python -m app.cli import-cities"
+sudo -u fatalastromap bash -c "set -a; . ./.env; set +a; .venv/bin/python -m app.cli import-geoip"
+echo '0 5 3 * * fatalastromap cd /opt/fatalastromap && set -a && . ./.env && set +a && .venv/bin/python -m app.cli import-geoip >/dev/null 2>&1' > /etc/cron.d/fatalastromap-geoip   # база IP раз в месяц
 cp deploy/fatalastromap.service /etc/systemd/system/ && systemctl daemon-reload
 systemctl enable --now fatalastromap
 certbot certonly --nginx -d fatalastromap.online -d www.fatalastromap.online   # до установки нашего конфига

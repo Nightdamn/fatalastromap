@@ -13,7 +13,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from . import accounts, amulets, billing, chart_svg, geo, texts
+from . import accounts, amulets, billing, chart_svg, geo, geoip, texts
 from .astro.calc import Birth, natal_chart
 from .glyphs import glyph, sprite
 from .config import settings
@@ -61,26 +61,44 @@ def _attach_guest_charts(request: Request, user_id: int) -> None:
 
 # ---------- главная и построение карты ----------
 
-_SKY = {"at": 0.0, "data": None}
-SKY_TTL = 600   # «небо сейчас» пересчитываем раз в 10 минут
+SKY_TTL = 600                 # «небо сейчас» для одной точки пересчитываем раз в 10 минут
+SKY_DEFAULT = {"name": "Москва", "lat": 55.7558, "lon": 37.6173, "tz": "Europe/Moscow"}
+_SKY: dict[tuple, tuple[float, dict]] = {}
 
 
-def sky_now() -> dict:
-    """Положения планет на текущий момент — обложка главной. Без домов: место не важно."""
-    if _SKY["data"] is None or _time.time() - _SKY["at"] > SKY_TTL:
-        now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
-        chart = natal_chart(Birth(now.date(), now.time(), 0.0, 0.0, "UTC"))
-        chart = {**chart, "houses": [], "angles": [],
-                 "aspects": [a for a in chart["aspects"] if "asc" not in (a["a"], a["b"])
-                             and "mc" not in (a["a"], a["b"])]}
-        sun, moon = chart["points"][0], chart["points"][1]
-        _SKY["data"] = {
-            "svg": chart_svg.render(chart, "Небо сейчас"),
-            "when": now.strftime("%d.%m.%Y, %H:%M UTC"),
-            "summary": f"Солнце {sun['sign_in']} {sun['deg_text']}, Луна {moon['sign_in']} {moon['deg_text']}",
-        }
-        _SKY["at"] = _time.time()
-    return _SKY["data"]
+def _sky_place(request: Request) -> dict:
+    """Город посетителя по IP (локальная база, IP не сохраняется) или Москва по умолчанию."""
+    point = geoip.lookup(request.client.host if request.client else None)
+    if point:
+        city = geo.nearest_city(*point)
+        if city:
+            return {"name": city["name"], "lat": city["lat"], "lon": city["lon"], "tz": city["tz"]}
+    return SKY_DEFAULT
+
+
+def sky_now(request: Request) -> dict:
+    """Небо над городом посетителя прямо сейчас: планеты, дома и асцендент для этой точки."""
+    place = _sky_place(request)
+    key = (round(place["lat"], 1), round(place["lon"], 1))
+    cached = _SKY.get(key)
+    if cached and _time.time() - cached[0] < SKY_TTL:
+        return cached[1]
+    local = datetime.now(ZoneInfo(place["tz"])).replace(second=0, microsecond=0)
+    chart = natal_chart(Birth(local.date(), local.time().replace(tzinfo=None),
+                              place["lat"], place["lon"], place["tz"]))
+    sun, moon = chart["points"][0], chart["points"][1]
+    asc = chart["angles"][0] if chart["angles"] else None
+    data = {
+        "svg": chart_svg.render(chart, f"Небо сейчас, {place['name']}"),
+        "place": place["name"],
+        "when": local.strftime("%d.%m.%Y, %H:%M") + " по местному времени",
+        "summary": f"Солнце {sun['sign_in']}, Луна {moon['sign_in']}"
+                   + (f", асцендент {asc['sign_in']}" if asc else ""),
+    }
+    if len(_SKY) > 500:
+        _SKY.clear()
+    _SKY[key] = (_time.time(), data)
+    return data
 
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request):
@@ -90,7 +108,7 @@ def index(request: Request):
         with tx() as conn:
             charts = q(conn, "SELECT slug, name, birth_date, place FROM charts WHERE user_id = ? "
                              "ORDER BY id DESC LIMIT 20", (user["id"],))
-    return page(request, "index.html", charts=charts, form={}, error=None, sky=sky_now())
+    return page(request, "index.html", charts=charts, form={}, error=None, sky=sky_now(request))
 
 
 @router.get("/api/cities")
@@ -143,7 +161,7 @@ def create_chart(request: Request, name: str = Form(""), birth_date: str = Form(
     try:
         birth, time_str = _parse_birth(form)
     except ValueError as e:
-        return page(request, "index.html", status=422, charts=[], form=form, error=str(e), sky=sky_now())
+        return page(request, "index.html", status=422, charts=[], form=form, error=str(e), sky=sky_now(request))
     user = accounts.current_user(request)
     slug = secrets.token_urlsafe(8)
     with tx() as conn:

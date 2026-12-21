@@ -6,3 +6,4 @@ pysweph>=2.10.3.6
 timezonefinder>=6.5
 tzdata>=2024.1
 pyyaml>=6.0
+maxminddb>=2.6

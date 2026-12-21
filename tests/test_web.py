@@ -47,3 +47,11 @@ def test_raw_mode_requires_adult_confirmation():
     assert "fam_mode=raw" not in r.headers.get("set-cookie", "")
     r = client.post("/mode", data={"mode": "raw", "adult": "1"}, follow_redirects=False)
     assert "fam_mode=raw" in r.headers.get("set-cookie", "")
+
+
+def test_index_sky_falls_back_to_moscow():
+    # У тестового клиента нет настоящего IP — небо строится над Москвой, с домами и асцендентом.
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Небо сейчас · Москва" in r.text
+    assert "асцендент" in r.text

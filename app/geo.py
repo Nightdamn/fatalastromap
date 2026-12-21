@@ -134,3 +134,25 @@ def import_cities(with_russian: bool = True) -> int:
         ex(conn, "DELETE FROM cities")
         conn.executemany("INSERT INTO cities VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
     return len(rows)
+
+
+def nearest_city(lat: float, lon: float, radius_km: float = 40.0) -> dict | None:
+    """Самый крупный город в радиусе radius_km от точки (по IP точность ~десятки км),
+    а если рядом никого — просто ближайший в квадрате ±1°."""
+    import math
+    dlat = 1.0
+    dlon = 1.0 / max(math.cos(math.radians(lat)), 0.1)
+    with tx() as conn:
+        rows = q(conn, """SELECT name, region, country, lat, lon, tz, population FROM cities
+                           WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?""",
+                 (lat - dlat, lat + dlat, lon - dlon, lon + dlon))
+    if not rows:
+        return None
+
+    def dist(r: dict) -> float:
+        x = math.radians(r["lon"] - lon) * math.cos(math.radians((r["lat"] + lat) / 2))
+        y = math.radians(r["lat"] - lat)
+        return 6371 * math.hypot(x, y)
+
+    near = [r for r in rows if dist(r) <= radius_km]
+    return max(near, key=lambda r: r["population"]) if near else min(rows, key=dist)

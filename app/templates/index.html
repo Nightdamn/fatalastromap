@@ -5,7 +5,7 @@
     <figure class="plate-fig">
       {{ sky.svg | safe }}
       <figcaption>
-        <b id="sky-title">Небо сейчас</b>
+        <b id="sky-title">Небо сейчас · {{ sky.place }}</b>
         <span>{{ sky.when }}</span>
         <span>{{ sky.summary }}</span>
       </figcaption>
