@@ -117,6 +117,11 @@ def api_cities(q: str = ""):
                          for r in geo.search_cities(q)])
 
 
+@router.get("/sources", response_class=HTMLResponse)
+def sources(request: Request):
+    return page(request, "sources.html")
+
+
 @router.get("/api/health")
 def health():
     return {"ok": True}
