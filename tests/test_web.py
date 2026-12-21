@@ -96,6 +96,7 @@ def test_relocation_page():
     slug = r.headers["location"].split("/")[-1]
     page = client.get(f"/c/{slug}/reloc", params={"place": "Дананг", "lat": "16.068", "lon": "108.212"})
     assert page.status_code == 200 and "Что меняется" in page.text
+    assert "Аспекты, которые пропадают" in page.text and "Ещё " not in page.text
     bad = client.get(f"/c/{slug}/reloc", params={"lat": "abc", "lon": "1"}, follow_redirects=False)
     assert bad.status_code == 303
 

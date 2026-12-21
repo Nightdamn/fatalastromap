@@ -46,6 +46,8 @@ def check_content() -> int:
     valid |= {f"aspect.{p}.{a[0]}.mc" for p in PLANETS + ["node", "lilith", "selena", "chiron"] for a in ASPECTS}
     valid |= {f"aspect.{p}.{a[0]}.asc" for p in ("node", "lilith", "selena", "chiron") for a in ASPECTS}
     valid |= {f"aspect.{p}.{a[0]}.{f}" for p in PLANETS for f in ("node", "lilith", "selena", "chiron") for a in ASPECTS}
+    # Релокация: что уходит, когда аспект к углу пропадает — для каждого аспекта к Asc и MC.
+    valid |= {"lost." + k[len("aspect."):] for k in valid if k.startswith("aspect.") and k.endswith((".asc", ".mc"))}
     elements = ("fire", "earth", "air", "water")
     valid |= {f"blend.{k}.{a}.{b}" for k in ("sun_moon", "sun_asc") for a in elements for b in elements}
     from .synastry import OVERLAY_PLANETS, SPHERES, SYN_POINTS

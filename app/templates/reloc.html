@@ -36,12 +36,6 @@
   </table>
   {% if not diff.houses %}<p class="note">Все планеты остаются в тех же домах.</p>{% endif %}
 
-  {% if diff.lost %}
-  <h2>Аспекты, которые пропадают</h2>
-  <ul class="chart-list">
-    {% for x in diff.lost %}<li class="muted"><span class="asp-mark {{ x.nature }}"></span>{{ x.a_name }}, {{ x.aspect_name }}, {{ x.b_name }}</li>{% endfor %}
-  </ul>
-  {% endif %}
 </section>
 
 <section class="sheet reading">
@@ -53,6 +47,22 @@
     {% for x in gained[group] %}
     <article class="entry">
       <p class="entry-part"><span class="asp-mark {{ 'soft' if group == 'soft' else 'hard' }}"></span>{{ x.a_name }}, {{ x.aspect_name }}, {{ x.b_name }} · орбис {{ x.orb_text|replace('.', ',') }}</p>
+      {% if x.text %}{% for para in x.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}{% endif %}
+    </article>
+    {% endfor %}
+    {% endif %}
+  {% endfor %}
+  {% endif %}
+
+  {% if lost.soft or lost.hard %}
+  <h2>Аспекты, которые пропадают</h2>
+  <p class="note">Натальная карта остаётся с тобой: эти качества не исчезают, а просто слабее проявляются на новом месте.</p>
+  {% for group, title in [('soft', 'Гармоничные: что ослабевает'), ('hard', 'Напряжённые: от чего становится легче')] %}
+    {% if lost[group] %}
+    <h3 class="overlay-title">{{ title }}</h3>
+    {% for x in lost[group] %}
+    <article class="entry">
+      <p class="entry-part"><span class="asp-mark {{ group }}"></span>{{ x.a_name }}, {{ x.aspect_name }}, {{ x.b_name }}</p>
       {% if x.text %}{% for para in x.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}{% endif %}
     </article>
     {% endfor %}

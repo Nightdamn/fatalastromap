@@ -374,12 +374,18 @@ def relocation(request: Request, slug: str, place: str = "", lat: str = "", lon:
                             "key": h["key"], "text": text})
     # Аспекты, которые появляются после переезда: с описаниями, сначала гармоничные, потом напряжённые.
     # Соединение — по природе планеты: с «мягкими» гармоничное, с «жёсткими» напряжённое.
+    # Пропавшие — так же по группам: уходит поддержка (гармоничные) и уходит напряжение (напряжённые).
     soft_planets = {"sun", "moon", "mercury", "venus", "jupiter", "node", "selena"}
-    gained = {"soft": [], "hard": []}
-    for x in diff["gained"]:
-        point = x["b"] if x["a"] in ("asc", "mc") else x["a"]
-        group = ("soft" if point in soft_planets else "hard") if x["nature"] == "neutral" else x["nature"]
-        x["text"] = texts.get(texts.aspect_key(x["a"], x["aspect"], x["b"]), mode, gender)
-        gained[group].append(x)
-    return page(request, "reloc.html", row=row, chart=moved, gained=gained, svg=chart_svg.render(moved, f"Релокация: {place}"),
+
+    def grouped(items, prefix):
+        out = {"soft": [], "hard": []}
+        for x in items:
+            point = x["b"] if x["a"] in ("asc", "mc") else x["a"]
+            group = ("soft" if point in soft_planets else "hard") if x["nature"] == "neutral" else x["nature"]
+            key = texts.aspect_key(x["a"], x["aspect"], x["b"])
+            x["text"] = texts.get(prefix + key[len("aspect."):] if prefix else key, mode, gender)
+            out[group].append(x)
+        return out
+    gained, lost = grouped(diff["gained"], ""), grouped(diff["lost"], "lost.")
+    return page(request, "reloc.html", row=row, chart=moved, gained=gained, lost=lost, svg=chart_svg.render(moved, f"Релокация: {place}"),
                 diff=diff, reading=reading, place=place.strip()[:200] or f"{la:.2f}, {lo:.2f}", lat=la, lon=lo)
