@@ -102,13 +102,7 @@ def sky_now(request: Request) -> dict:
 
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    user = accounts.current_user(request)
-    charts = []
-    if user:
-        with tx() as conn:
-            charts = q(conn, "SELECT slug, name, birth_date, place FROM charts WHERE user_id = ? "
-                             "ORDER BY id DESC LIMIT 20", (user["id"],))
-    return page(request, "index.html", charts=charts, form={}, error=None, sky=sky_now(request))
+    return page(request, "index.html", form={}, error=None, sky=sky_now(request))
 
 
 @router.get("/api/cities")

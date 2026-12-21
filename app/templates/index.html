@@ -88,15 +88,5 @@
   </dl>
 </section>
 
-{% if charts %}
-<section class="sheet">
-  <h2>Мои карты</h2>
-  <ul class="chart-list">
-    {% for c in charts %}
-    <li><a href="/c/{{ c.slug }}">{{ c.name or 'Без подписи' }}</a> <span class="muted">{{ c.birth_date[8:10] }}.{{ c.birth_date[5:7] }}.{{ c.birth_date[:4] }} · {{ c.place }}</span></li>
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
 {% endblock %}
 {% block scripts %}<script src="/static/js/form.js?v=3"></script>{% endblock %}
