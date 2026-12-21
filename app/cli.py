@@ -43,6 +43,8 @@ def check_content() -> int:
         valid |= {f"{side}.{s}" for s in SIGN_KEYS} | {f"{side}.house{n}" for n in range(1, 13)}
     valid |= {f"retro.{p}" for p in PLANETS[2:]}
     valid |= {f"cusp.house{n}.{s}" for n in range(1, 13) for s in SIGN_KEYS}
+    elements = ("fire", "earth", "air", "water")
+    valid |= {f"blend.{k}.{a}.{b}" for k in ("sun_moon", "sun_asc") for a in elements for b in elements}
     from .synastry import OVERLAY_PLANETS, SPHERES, SYN_POINTS
     valid |= {f"syn.{a}.{t}.{b}" for a in SYN_POINTS for b in SYN_POINTS for t in ("conj", "soft", "hard")}
     valid |= {f"ovl.{g}.{p}.house{n}" for g in "mf" for p in OVERLAY_PLANETS for n in range(1, 13)}

@@ -102,8 +102,8 @@
 {% endif %}
 
 <section class="sheet reading">
-  {% set titles = {'angles': 'Асцендент и Середина неба', 'planets': 'Планеты', 'empty': 'Пустые дома'} %}
-  {% for key in ['angles', 'planets', 'karmic', 'empty'] %}
+  {% set titles = {'angles': 'Асцендент и Середина неба', 'blend': 'Как это в тебе уживается', 'planets': 'Планеты', 'empty': 'Пустые дома'} %}
+  {% for key in ['angles', 'blend', 'planets', 'karmic', 'empty'] %}
     {% if interp.sections[key] %}
       {% if key != 'karmic' %}<h2>{{ titles[key] }}</h2>{% endif %}
       {% if key == 'empty' %}<p class="note">Дома без планет. В них нет драмы: эти сферы живут на автопилоте в стиле знака на куспиде.</p>{% endif %}

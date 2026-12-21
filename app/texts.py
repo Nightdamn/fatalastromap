@@ -81,13 +81,28 @@ def house_name(num: int) -> str:
     return meta()["houses"][num]["name"]
 
 
-def summary(point: dict, house: int | None) -> str:
-    """Строка-сводка микропоста по формуле «планета = что, знак = как, дом = где»."""
+def summary(point: dict, house: int | None, seen: dict | None = None) -> str:
+    """Строка-сводка микропоста по формуле «планета = что, знак = как, дом = где».
+
+    seen — что уже описано выше на странице: манера знака и темы дома пишутся полностью
+    только в первый раз, дальше коротко («тоже в стиле Овна»), чтобы не повторяться.
+    """
     m = meta()
+    seen = seen if seen is not None else {"signs": set(), "houses": set()}
     planet = m["planets"][point["key"]]
-    line = f"{planet.get('name', point['name'])} — это {planet['core']}. У тебя {planet['pronoun']} действует {m['signs'][point['sign']]}"
+    sign, pron = point["sign"], planet["pronoun"]
+    line = f"{planet.get('name', point['name'])} — это {planet['core']}."
+    if sign in seen["signs"]:
+        line += f" У тебя {pron} тоже действует {m['signs'][sign].split(':')[0]}"
+    else:
+        line += f" У тебя {pron} действует {m['signs'][sign]}"
+        seen["signs"].add(sign)
     if house:
-        line += f". Проявляется в темах: {m['houses'][house]['scene']}"
+        if house in seen["houses"]:
+            line += f". Тоже в темах {house} дома"
+        else:
+            line += f". Проявляется в темах: {m['houses'][house]['scene']}"
+            seen["houses"].add(house)
     return line + "."
 
 
@@ -107,7 +122,8 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
     в посте той планеты, что стоит раньше в порядке POINTS (более личной), — без дублей.
     """
     texts = load_all()
-    sections = {"angles": [], "planets": [], "karmic": [], "empty": []}
+    sections = {"angles": [], "blend": [], "planets": [], "karmic": [], "empty": []}
+    seen = {"signs": set(), "houses": set()}
     posts: dict[str, dict] = {}
     missing = 0
 
@@ -148,7 +164,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
                 parts.append({"label": partner_label, "text": partner_text})
         title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "") + (", ретроградный" if p["retro"] else "")
         post = {"key": p["key"], "sign": p["sign"], "title": title,
-                "summary": summary(p, house), "parts": parts}
+                "summary": summary(p, house, seen), "parts": parts}
         posts[p["key"]] = post
         sections["planets"].append(post)
 
@@ -184,7 +200,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
                 parts.append({"label": f"{house} дом · {house_name(house)}", "text": house_text})
         title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
         sections["karmic"].append({"key": key, "section": p["name"], "title": title,
-                                   "summary": summary(p, house), "parts": parts})
+                                   "summary": summary(p, house, seen), "parts": parts})
 
     # Общий вывод по оси узлов — отдельным разделом после Северного и Южного узла.
     north, south = by_key["node"], by_key["south_node"]
@@ -209,13 +225,49 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
     if chart["time_known"]:
         occupied = {x["house"] for x in chart["points"] if x["key"] in PLANETS}
         for h in chart["houses"]:
-            if h["num"] in occupied:
+            # 1 дом = Асцендент, 10 дом = Середина неба: у них свои трактовки выше, не повторяем.
+            if h["num"] in occupied or h["num"] in (1, 10):
                 continue
             body = text_of(f"cusp.house{h['num']}.{h['sign']}")
             if body:
                 sections["empty"].append({"key": h["sign"], "title": f"{h['num']} дом {h['sign_in']} · {house_name(h['num'])}",
                                           "parts": [{"text": body}]})
+    # «Как это в тебе уживается»: Солнце и Луна, Солнце и Асцендент по стихиям — примиряют
+    # черты, которые в отдельных трактовках звучат противоположно.
+    by_key = {x["key"]: x for x in chart["points"]}
+    sun, moon = by_key["sun"], by_key["moon"]
+    pairs = [("sun_moon", sun, moon, "Солнце и Луна", "воля и чувства")]
+    if chart["angles"]:
+        pairs.append(("sun_asc", sun, chart["angles"][0], "Солнце и Асцендент", "суть и первое впечатление"))
+    for key, a, b, name, about in pairs:
+        body = text_of(f"blend.{key}.{a['element']}.{b['element']}")
+        if body:
+            sections["blend"].append({"title": f"{name}: {about}",
+                                      "summary": f"{a['name']} {a['sign_in']}, {b['name'].lower() if b['key'] != 'asc' else 'асцендент'} {b['sign_in']}.",
+                                      "parts": [{"text": body}]})
+
+    _dedupe_sentences(sections)
     return {"sections": sections, "missing": missing}
+
+
+def _dedupe_sentences(sections: dict) -> None:
+    """Страховка от повторов: одинаковое предложение на странице выводим только в первый раз."""
+    seen: set[str] = set()
+    for posts in sections.values():
+        for post in posts:
+            for part in post["parts"]:
+                paras = []
+                for para in part["text"].split("\n\n"):
+                    kept = []
+                    for sent in re.split(r"(?<=[.!?])\s+", para):
+                        norm = re.sub(r"\W+", " ", sent.lower()).strip()
+                        if len(norm) > 25 and norm in seen:
+                            continue
+                        seen.add(norm)
+                        kept.append(sent)
+                    if kept:
+                        paras.append(" ".join(kept))
+                part["text"] = "\n\n".join(paras)
 
 
 def get(key: str, mode: str = "clean", gender: str | None = None) -> str | None:
