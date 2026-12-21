@@ -186,6 +186,25 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
         sections["karmic"].append({"key": key, "section": p["name"], "title": title,
                                    "summary": summary(p, house), "parts": parts})
 
+    # Общий вывод по оси узлов — отдельным разделом после Северного и Южного узла.
+    north, south = by_key["node"], by_key["south_node"]
+    house = north.get("house") if chart["time_known"] else None
+    parts = []
+    axis_sign = text_of(f"node.{north['sign']}")
+    if axis_sign:
+        parts.append({"text": axis_sign})
+    if house:
+        axis_house = text_of(f"node.house{house}")
+        opposite = (house + 5) % 12 + 1
+        if axis_house:
+            parts.append({"label": f"{house} и {opposite} дом · {house_name(house)} и {house_name(opposite)}",
+                          "text": axis_house})
+    if parts:
+        title = f"Северный узел {north['sign_in']}, Южный {south['sign_in']}" + (
+            f", {house} и {(house + 5) % 12 + 1} дом" if house else "")
+        sections["karmic"].append({"key": "node", "section": "Лунные узлы — общий вывод",
+                                   "title": title, "summary": None, "parts": parts})
+
     # Пустые дома: без планет — трактовка по знаку на куспиде.
     if chart["time_known"]:
         occupied = {x["house"] for x in chart["points"] if x["key"] in PLANETS}
