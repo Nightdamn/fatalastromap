@@ -44,7 +44,6 @@
   {% endfor %}
 
   <h2>Аспекты между картами</h2>
-  {% if not full %}<p class="note">Показаны пять главных аспектов. Остальные и планеты в домах партнёра — в подписке «{{ need_tier.name }}».</p>{% endif %}
   {% for a in shown %}
   <article class="entry">
     <h3><span class="asp-mark {{ a.nature }}"></span>{{ a.title }}</h3>
@@ -54,7 +53,7 @@
   {% endfor %}
   {% if locked %}
   <div class="locked-list">
-    <p class="locked">{{ glyph('lock', 'gl gl-cell') }}Ещё {{ locked|length }} аспектов с трактовками — в подписке «{{ need_tier.name }}». <a href="/pricing">Посмотреть</a></p>
+    <p class="locked">{{ glyph('lock', 'gl gl-cell') }}Ещё {{ locked|length }} аспектов{% if his_in_her or her_in_his %} и трактовки домов партнёра{% endif %} — в подписке «{{ need_tier.name }}». <a href="/pricing">Посмотреть</a></p>
     <ul class="reasons">{% for a in locked %}<li>{{ a.title }}</li>{% endfor %}</ul>
   </div>
   {% endif %}
@@ -72,7 +71,6 @@
     {% endfor %}
     {% endif %}
   {% endfor %}
-  {% if not full %}<p class="locked">{{ glyph('lock', 'gl gl-cell') }}Трактовки домов — в подписке «{{ need_tier.name }}». <a href="/pricing">Посмотреть</a></p>{% endif %}
   {% elif kind == 'love' %}
   <p class="note">Планеты в домах партнёра показываем, когда у обоих известно время рождения.</p>
   {% endif %}

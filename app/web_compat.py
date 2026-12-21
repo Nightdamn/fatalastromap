@@ -102,6 +102,19 @@ def pair_page(request: Request, slug: str):
     sph_prefix = "bus_sph" if business else "sph"
     for s in result["spheres"]:
         s["text"] = texts.get(f"{sph_prefix}.{s['key']}.{s['level']}", mode)
+    if business:
+        # В деле направление не важно: «Солнце первого — Луна второго» и «Луна первого — Солнце второго»
+        # дают один текст. Оставляем один аспект на пару и вид (самый точный), подпись — с обоими.
+        merged: dict[tuple, dict] = {}
+        for a in aspects:
+            k = (synastry.pair_key(a["his"], a["her"]), a["type"])
+            if k in merged:
+                merged[k]["both"] = True
+                if a["orb"] < merged[k]["orb"]:
+                    merged[k].update({x: a[x] for x in ("orb", "orb_text", "tightness", "aspect", "aspect_name", "nature")})
+            else:
+                merged[k] = dict(a)
+        aspects = list(merged.values())
     top = synastry.top_aspects(aspects, kind=kind)
     name_a = m_row["name"] or ("Первый партнёр" if business else "Он")
     name_b = f_row["name"] or ("Второй партнёр" if business else "Она")
@@ -110,7 +123,10 @@ def pair_page(request: Request, slug: str):
     for a in aspects:
         if business:
             x, y = synastry.pair_key(a["his"], a["her"])
-            a["title"] = f"{a['his_name']} ({name_a}) и {a['her_name']} ({name_b}): {a['aspect_name']}"
+            if a.get("both"):
+                a["title"] = f"{a['his_name']} и {a['her_name']} (в обе стороны): {a['aspect_name']}"
+            else:
+                a["title"] = f"{a['his_name']} ({name_a}) и {a['her_name']} ({name_b}): {a['aspect_name']}"
             key = f"bus.{x}.{a['type']}.{y}"
         else:
             a["title"] = f"Его {a['his_name']} и её {a['her_name']}: {a['aspect_name']}"
