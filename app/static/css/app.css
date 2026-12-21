@@ -270,6 +270,7 @@ button.switch-opt:hover { background: var(--paper-2); }
 .saved { margin-bottom: 16px; }
 .saved-opt { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rule); cursor: pointer; font-size: 16px; }
 .saved-opt input { accent-color: var(--ultra); }
+.saved-manual span { color: var(--ultra); }
 .pair-title { font-size: clamp(28px, 6vw, 44px); }
 .percent { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .percent-num { font: 500 clamp(48px, 12vw, 80px)/1 var(--display); color: var(--ultra); letter-spacing: -.02em; }

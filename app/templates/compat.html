@@ -1,18 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Совместимость — Fatal Astro Map{% endblock %}
 
-{% macro person(p, title, saved_list, gender_choice) %}
+{% macro person(p, title, saved_list, gender_choice, default_index=0) %}
 {% set fp = form[p] %}
+{# По умолчанию выбрана сохранённая карта; ручной ввод — если карт нет или его выбрали. #}
+{% set manual = (not saved_list) or (fp.birth_date and not fp.chart) or (fp.chart == '' and fp.birth_date) %}
+{% set picked = fp.chart if fp.chart else (saved_list[default_index].slug if saved_list|length > default_index and not manual else '') %}
 <fieldset class="person">
   <legend class="order-title">{{ title }}</legend>
   {% if saved_list %}
   <div class="saved" data-saved="new-{{ p }}">
     <p class="field-label">Из моих карт</p>
-    <label class="saved-opt"><input type="radio" name="{{ p }}_chart" value="" {% if not fp.chart %}checked{% endif %}><span>Ввести данные заново</span></label>
     {% for c in saved_list %}
-    <label class="saved-opt"><input type="radio" name="{{ p }}_chart" value="{{ c.slug }}" {% if fp.chart == c.slug %}checked{% endif %}>
+    <label class="saved-opt"><input type="radio" name="{{ p }}_chart" value="{{ c.slug }}" {% if picked == c.slug %}checked{% endif %}>
       <span>{{ c.name or 'Без подписи' }} <span class="muted">{{ c.birth_date[8:10] }}.{{ c.birth_date[5:7] }}.{{ c.birth_date[:4] }}{% if c.place %} · {{ c.place }}{% endif %}</span></span></label>
     {% endfor %}
+    <label class="saved-opt saved-manual"><input type="radio" name="{{ p }}_chart" value="" {% if not picked %}checked{% endif %}><span>Ввести данные вручную</span></label>
   </div>
   {% endif %}
   <div id="new-{{ p }}" data-birth>
@@ -61,8 +64,8 @@
     {% if kind == 'business' %}
       <p class="note">Деловая совместимость: партнёры, сооснователи, руководитель и сотрудник. Подходят любые две карты.</p>
       <div class="persons">
-        {{ person('m', 'Первый партнёр', saved.all, true) }}
-        {{ person('f', 'Второй партнёр', saved.all, true) }}
+        {{ person('m', 'Первый партнёр', saved.all, true, 0) }}
+        {{ person('f', 'Второй партнёр', saved.all, true, 1) }}
       </div>
     {% else %}
       <div class="persons">

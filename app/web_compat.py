@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from . import accounts, billing, chart_svg, synastry, texts
 from .astro.calc import Birth, natal_chart
 from .db import ex, q, q1, tx
-from .web import _mode, _parse_birth, _redirect, page
+from .web import _mode, _parse_birth, _redirect, page, save_chart
 
 router = APIRouter()
 FIELDS = ("name", "birth_date", "birth_time", "time_unknown", "place", "lat", "lon", "tz", "chart", "gender")
@@ -23,8 +23,10 @@ def _saved_charts(user: dict | None) -> dict[str, list[dict]]:
         return {"m": [], "f": [], "all": []}
     with tx() as conn:
         rows = q(conn, "SELECT slug, name, birth_date, place, gender FROM charts WHERE user_id = ? "
-                       "AND gender IN ('m','f') ORDER BY id DESC", (user["id"],))
-    return {"m": [r for r in rows if r["gender"] == "m"], "f": [r for r in rows if r["gender"] == "f"], "all": rows}
+                       "ORDER BY id DESC", (user["id"],))
+    # Карты без пола (построенные до появления выбора пола) подходят в любую колонку.
+    return {"m": [r for r in rows if r["gender"] in ("m", None)],
+            "f": [r for r in rows if r["gender"] in ("f", None)], "all": rows}
 
 
 @router.get("/compat", response_class=HTMLResponse)
@@ -56,7 +58,7 @@ async def compat_create(request: Request):
                     sql = "SELECT id FROM charts WHERE slug = ? AND user_id = ?"
                     args = (fp["chart"], user["id"])
                     if kind == "love":
-                        sql, args = sql + " AND gender = ?", args + (p,)
+                        sql, args = sql + " AND COALESCE(gender, ?) = ?", args + (p, p)
                     row = q1(conn, sql, args)
                     if not row:
                         raise ValueError(f"{who[p]}: выбранная карта не найдена")
@@ -66,11 +68,8 @@ async def compat_create(request: Request):
                     birth, time_str = _parse_birth({**fp, "time_unknown": bool(fp["time_unknown"]), "gender": gender})
                 except ValueError as e:
                     raise ValueError(f"{who[p]}: {e}")
-                chart_ids[p] = ex(conn, """INSERT INTO charts (slug, user_id, name, birth_date, birth_time, place,
-                                           lat, lon, tz, gender) VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                                  (secrets.token_urlsafe(8), user["id"] if user else None, fp["name"][:80],
-                                   birth.day.isoformat(), time_str, fp["place"][:200], birth.lat, birth.lon,
-                                   birth.tz, gender))
+                chart_ids[p], _ = save_chart(conn, user["id"] if user else None, fp["name"][:80], birth,
+                                             time_str, fp["place"][:200], gender)
             slug = secrets.token_urlsafe(8)
             ex(conn, "INSERT INTO pairs (slug, user_id, chart_m_id, chart_f_id, kind) VALUES (?,?,?,?,?)",
                (slug, user["id"] if user else None, chart_ids["m"], chart_ids["f"], kind))

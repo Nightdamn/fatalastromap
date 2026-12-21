@@ -154,6 +154,30 @@ def _parse_birth(form: dict) -> tuple[Birth, str | None]:
     return Birth(day, clock, lat, lon, tz), (clock.strftime("%H:%M") if clock else None)
 
 
+def save_chart(conn, user_id: int | None, name: str, birth: Birth, time_str: str | None,
+               place: str, gender: str | None) -> tuple[int, str]:
+    """Сохранить карту или вернуть уже существующую с теми же данными (у того же пользователя).
+
+    Так в кабинете не появляются дубли, когда одну и ту же карту строят повторно
+    на главной или в совместимости. Возвращает (id, slug).
+    """
+    if user_id:
+        same = q1(conn, """SELECT id, slug, name FROM charts WHERE user_id = ? AND birth_date = ?
+                            AND COALESCE(birth_time, '') = ? AND ROUND(lat, 3) = ROUND(?, 3)
+                            AND ROUND(lon, 3) = ROUND(?, 3) AND COALESCE(gender, '') = ?
+                            ORDER BY id DESC LIMIT 1""",
+                  (user_id, birth.day.isoformat(), time_str or "", birth.lat, birth.lon, gender or ""))
+        if same:
+            if name and not same["name"]:
+                ex(conn, "UPDATE charts SET name = ? WHERE id = ?", (name, same["id"]))
+            return same["id"], same["slug"]
+    slug = secrets.token_urlsafe(8)
+    chart_id = ex(conn, """INSERT INTO charts (slug, user_id, name, birth_date, birth_time, place, lat, lon, tz, gender)
+                           VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                  (slug, user_id, name, birth.day.isoformat(), time_str, place, birth.lat, birth.lon, birth.tz, gender))
+    return chart_id, slug
+
+
 @router.post("/chart")
 def create_chart(request: Request, name: str = Form(""), birth_date: str = Form(""),
                  birth_time: str = Form(""), time_unknown: str = Form(""), place: str = Form(""),
@@ -166,12 +190,9 @@ def create_chart(request: Request, name: str = Form(""), birth_date: str = Form(
     except ValueError as e:
         return page(request, "index.html", status=422, charts=[], form=form, error=str(e), sky=sky_now(request))
     user = accounts.current_user(request)
-    slug = secrets.token_urlsafe(8)
     with tx() as conn:
-        ex(conn, """INSERT INTO charts (slug, user_id, name, birth_date, birth_time, place, lat, lon, tz, gender)
-                    VALUES (?,?,?,?,?,?,?,?,?,?)""",
-           (slug, user["id"] if user else None, form["name"], birth.day.isoformat(), time_str,
-            form["place"], birth.lat, birth.lon, birth.tz, form["gender"]))
+        _, slug = save_chart(conn, user["id"] if user else None, form["name"], birth, time_str,
+                             form["place"], form["gender"])
     resp = _redirect(f"/c/{slug}")
     if not user:
         guest = [s for s in (request.cookies.get(GUEST_COOKIE) or "").split(",") if s][-19:]
@@ -275,8 +296,11 @@ def account(request: Request):
     if not user:
         return _redirect("/login")
     with tx() as conn:
-        charts = q(conn, "SELECT slug, name, birth_date, birth_time, place FROM charts "
-                         "WHERE user_id = ? ORDER BY id DESC", (user["id"],))
+        charts = q(conn, """SELECT slug, name, birth_date, birth_time, place FROM charts WHERE id IN (
+                                SELECT MAX(id) FROM charts WHERE user_id = ?
+                                 GROUP BY birth_date, COALESCE(birth_time, ''), ROUND(lat, 3), ROUND(lon, 3),
+                                          COALESCE(gender, ''))
+                             ORDER BY id DESC""", (user["id"],))
         pairs = q(conn, """SELECT p.slug, p.kind, m.name AS a_name, f.name AS b_name FROM pairs p
                             JOIN charts m ON m.id = p.chart_m_id JOIN charts f ON f.id = p.chart_f_id
                             WHERE p.user_id = ? ORDER BY p.id DESC""", (user["id"],))

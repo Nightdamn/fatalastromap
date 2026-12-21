@@ -98,3 +98,26 @@ def test_relocation_page():
     assert page.status_code == 200 and "Что меняется" in page.text
     bad = client.get(f"/c/{slug}/reloc", params={"lat": "abc", "lon": "1"}, follow_redirects=False)
     assert bad.status_code == 303
+
+
+def test_same_chart_not_duplicated_in_account():
+    c = TestClient(app, base_url="http://testserver")
+    c.post("/register", data={"email": "nodup@example.com", "password": "password123"})
+    data = {"birth_date": "05.05.1995", "birth_time": "08:15", "lat": "55.75", "lon": "37.62",
+            "tz": "Europe/Moscow", "gender": "f"}
+    first = c.post("/chart", data=data, follow_redirects=False).headers["location"]
+    second = c.post("/chart", data=data, follow_redirects=False).headers["location"]
+    assert first == second                         # та же карта, а не новая
+    assert c.get("/account").text.count('class="chart-row"') == 1
+
+
+def test_compat_defaults_to_saved_charts():
+    c = TestClient(app, base_url="http://testserver")
+    c.post("/register", data={"email": "defaults@example.com", "password": "password123"})
+    for g, d in (("m", "01.01.1980"), ("f", "02.02.1982")):
+        c.post("/chart", data={"birth_date": d, "birth_time": "10:00", "lat": "55.75", "lon": "37.62",
+                               "tz": "Europe/Moscow", "gender": g})
+    page = c.get("/compat").text
+    import re
+    checked = re.findall(r'name="(m|f)_chart" value="([^"]*)" checked', page)
+    assert {k for k, v in checked if v} == {"m", "f"}   # обе колонки — сохранённые карты
