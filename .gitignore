@@ -11,3 +11,4 @@ data/*.db-*
 .impeccable/review/
 .impeccable/decision-payload.json
 .impeccable/mocks/
+.impeccable/questions/
