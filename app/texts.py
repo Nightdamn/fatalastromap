@@ -87,7 +87,7 @@ def summary(point: dict, house: int | None) -> str:
     planet = m["planets"][point["key"]]
     line = f"{planet.get('name', point['name'])} — это {planet['core']}. У тебя {planet['pronoun']} действует {m['signs'][point['sign']]}"
     if house:
-        line += f", а главная сцена — {m['houses'][house]['scene']}"
+        line += f". Проявляется в темах: {m['houses'][house]['scene']}"
     return line + "."
 
 
