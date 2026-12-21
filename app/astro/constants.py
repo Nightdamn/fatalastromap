@@ -38,10 +38,16 @@ POINTS = [
     ("uranus",  swe.URANUS,    "Уран",     "\u2645", 6.0, False),
     ("neptune", swe.NEPTUNE,   "Нептун",   "\u2646", 6.0, False),
     ("pluto",   swe.PLUTO,     "Плутон",   "\u2647", 6.0, False),
-    ("node",    swe.TRUE_NODE, "Сев. узел", "\u260a", 6.0, False),
+    ("node",    swe.TRUE_NODE, "Северный узел", "\u260a", 6.0, False),
+    ("south_node", None,       "Южный узел", "\u260b", 6.0, False),   # всегда напротив Северного
     ("lilith",  swe.MEAN_APOG, "Лилит",    "\u26b8", 3.0, False),
+    ("selena",  None,          "Селена",   "", 3.0, False),            # Белая Луна, см. calc.selena_lon
     ("chiron",  swe.CHIRON,    "Хирон",    "\u26b7", 6.0, False),
 ]
+# Фиктивные и производные точки: не планеты, без достоинств и без «ретроградности».
+FICTIVE = {"node", "south_node", "lilith", "selena"}
+# Точки с отдельными микропостами (знак + дом) в разделе «Узлы, Лилит, Селена, Хирон».
+KARMIC = ["node", "lilith", "selena", "chiron"]
 POINT_BY_KEY = {p[0]: p for p in POINTS}
 # Десять планет: для них трактовки «в знаке», «в доме» и достоинства.
 PLANETS = [p[0] for p in POINTS[:10]]

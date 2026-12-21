@@ -36,6 +36,13 @@ def check_content() -> int:
     order = PLANETS + ["asc"]
     valid |= {f"aspect.{a}.{asp[0]}.{b}" for i, a in enumerate(order) for b in order[i + 1:] for asp in ASPECTS}
     valid -= IMPOSSIBLE_ASPECTS
+    for key in ("chiron", "lilith", "selena", "node"):
+        valid |= {f"{key}.{s}" for s in SIGN_KEYS} | {f"{key}.house{n}" for n in range(1, 13)}
+    valid |= {f"mc.{s}" for s in SIGN_KEYS}
+    for side in ("node_north", "node_south"):
+        valid |= {f"{side}.{s}" for s in SIGN_KEYS} | {f"{side}.house{n}" for n in range(1, 13)}
+    valid |= {f"retro.{p}" for p in PLANETS[2:]}
+    valid |= {f"cusp.house{n}.{s}" for n in range(1, 13) for s in SIGN_KEYS}
     for g, planets in texts.PARTNER.items():
         valid |= {f"partner.{g}.{p}.{s}" for p in planets for s in SIGN_KEYS}
     for key, item in items.items():

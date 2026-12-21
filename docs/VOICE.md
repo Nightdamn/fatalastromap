@@ -76,7 +76,7 @@
 
 ## Формат файлов
 
-Файлы лежат в `content/interpretations/`, по одному на группу: `<планета>_signs.yaml`, `<планета>_houses.yaml`, `asc_signs.yaml`, `aspects_<первая планета>.yaml` (высшие планеты вместе — `aspects_outer.yaml`).
+Файлы лежат в `content/interpretations/`, по одному на группу: `<планета>_signs.yaml`, `<планета>_houses.yaml`, `asc_signs.yaml`, `aspects_<первая планета>.yaml` (высшие планеты вместе — `aspects_outer.yaml`), `chiron.yaml`, `lilith.yaml`, `selena.yaml` (знак и дом), `mc.yaml`, `nodes.yaml` (ось: `node.<знак Сев. узла>`, `node.house<N>`), `nodes_detail.yaml` (`node_north.*`, `node_south.*`), `retro.yaml` (`retro.<планета>`), `cusps.yaml` (пустые дома: `cusp.house<N>.<знак>`), `partner.yaml`.
 
 | Что | Ключ | Пример |
 |---|---|---|

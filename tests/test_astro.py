@@ -75,3 +75,18 @@ def test_aspects_sorted_and_within_orb():
     assert all(a["orb"] <= 8 for a in c["aspects"])
     # Солнце трин Сатурн — почти точный аспект на J2000.
     assert any({a["a"], a["b"]} == {"sun", "saturn"} and a["aspect"] == "trine" for a in c["aspects"])
+
+
+def test_selena_matches_geocult():
+    # Карты geocult: Селена Гомес 22.07.1992 12:19 (Техас) — Селена в Скорпионе 9°38′;
+    # The Weeknd 16.02.1990 19:45 (Торонто) — Рак 4°46′.
+    c = natal_chart(Birth(date(1992, 7, 22), time(12, 19), 32.78, -96.8, "America/Chicago"))
+    assert point(c, "selena")["sign"] == "scorpio"
+    assert point(c, "selena")["lon"] == pytest.approx(210 + 9 + 38 / 60, abs=0.05)
+    c = natal_chart(Birth(date(1990, 2, 16), time(19, 45), 43.65, -79.38, "America/Toronto"))
+    assert point(c, "selena")["lon"] == pytest.approx(90 + 4 + 46 / 60, abs=0.05)
+
+
+def test_south_node_opposite_north():
+    c = natal_chart(J2000)
+    assert (point(c, "south_node")["lon"] - point(c, "node")["lon"]) % 360 == pytest.approx(180)

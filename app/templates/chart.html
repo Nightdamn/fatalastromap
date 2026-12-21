@@ -88,16 +88,18 @@
 </section>
 
 <section class="sheet reading">
-  {% set titles = {'angles': 'Как тебя видят', 'planets': 'Планеты'} %}
-  {% for key in ['angles', 'planets'] %}
+  {% set titles = {'angles': 'Асцендент и Середина неба', 'planets': 'Планеты', 'karmic': 'Узлы, Лилит, Селена, Хирон', 'empty': 'Пустые дома'} %}
+  {% for key in ['angles', 'planets', 'karmic', 'empty'] %}
     {% if interp.sections[key] %}
       <h2>{{ titles[key] }}</h2>
+      {% if key == 'empty' %}<p class="note">Дома без планет. В них нет драмы: эти сферы живут на автопилоте в стиле знака на куспиде.</p>{% endif %}
       {% for t in interp.sections[key] %}
         <article class="entry">
           <h3>{% if t.key %}{{ glyph(t.key, 'gl gl-head') }}{% endif %}{{ t.title }}</h3>
           {% if t.summary %}<p class="entry-sum">{{ t.summary }}</p>{% endif %}
           {% for part in t.parts %}
             {% if part.label %}<p class="entry-part">{% if part.nature %}<span class="asp-mark {{ part.nature }}"></span>{% endif %}{{ part.label }}</p>{% endif %}
+            {% if part.lead %}<p class="entry-lead">{{ part.lead }}</p>{% endif %}
             {% for para in part.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}
           {% endfor %}
         </article>

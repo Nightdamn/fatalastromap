@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 import swisseph as swe
 
-from .constants import ANGLES, ASPECTS, POINTS, SIGNS, dignity
+from .constants import ANGLES, ASPECTS, FICTIVE, POINTS, SIGNS, dignity
 
 # Путь к файлам эфемерид. Swiss Ephemeris хранит настройки отдельно для каждого потока,
 # а FastAPI считает запросы в пуле потоков — поэтому путь задаётся в natal_chart каждый раз.
@@ -70,9 +70,22 @@ def angle_between(a: float, b: float) -> float:
     return 360 - d if d > 180 else d
 
 
+# Селена (Белая Луна) — условная точка российской школы: равномерно проходит круг примерно за 7 лет.
+# Константы подобраны по картам geocult (разброс ±0.3′); скорость как у тела 56 Swiss Ephemeris.
+# Подробно — docs/research/2026-12-21-selena-formula.md.
+SELENA_JD0 = 2451545.0      # J2000.0
+SELENA_L0 = 242.5317        # долгота Селены на J2000.0
+SELENA_PERIOD = 2556.40966  # сутки
+
+
+def selena_lon(jd: float) -> float:
+    return (SELENA_L0 + 360.0 * (jd - SELENA_JD0) / SELENA_PERIOD) % 360
+
+
 def find_aspects(points: list[dict]) -> list[dict]:
     """Мажорные аспекты между точками. Орбис пары — больший из двух орбисов точек."""
     result = []
+    points = [p for p in points if p["key"] != "south_node"]   # его аспекты дублируют Северный узел
     for i, p in enumerate(points):
         for q in points[i + 1:]:
             if {p["key"], q["key"]} == {"asc", "mc"}:
@@ -102,13 +115,19 @@ def natal_chart(birth: Birth) -> dict:
 
     points = []
     for key, body, name, glyph, orb, personal in POINTS:
-        xx = swe.calc_ut(jd, body, flags)[0]   # pysweph: (позиция, флаг, сообщение)
-        lon, speed = xx[0] % 360, xx[3]
+        if key == "south_node":
+            north = points[-1]
+            lon, speed = (north["lon"] + 180) % 360, north["speed"]
+        elif key == "selena":
+            lon, speed = selena_lon(jd), 360.0 / SELENA_PERIOD
+        else:
+            xx = swe.calc_ut(jd, body, flags)[0]   # pysweph: (позиция, флаг, сообщение)
+            lon, speed = xx[0] % 360, xx[3]
         points.append({
             "key": key, "name": name, "glyph": glyph, "orb": orb, "personal": personal,
-            "lon": lon, "speed": speed, "retro": speed < 0 and key not in ("node", "lilith"),
+            "lon": lon, "speed": speed, "retro": speed < 0 and key not in FICTIVE,
             **sign_of(lon),
-            "dignity": dignity(key, sign_of(lon)["sign"]),
+            "dignity": None if key in FICTIVE else dignity(key, sign_of(lon)["sign"]),
         })
 
     houses, angles, house_system = [], [], None

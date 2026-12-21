@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from .astro.constants import POINTS
+from .astro.constants import KARMIC, PLANETS, POINTS
 
 CONTENT_DIR = Path(__file__).resolve().parents[1] / "content" / "interpretations"
 MODES = ("clean", "raw")
@@ -85,7 +85,7 @@ def summary(point: dict, house: int | None) -> str:
     """Строка-сводка микропоста по формуле «планета = что, знак = как, дом = где»."""
     m = meta()
     planet = m["planets"][point["key"]]
-    line = f"{point['name']} — это {planet['core']}. У тебя {planet['pronoun']} действует {m['signs'][point['sign']]}"
+    line = f"{planet.get('name', point['name'])} — это {planet['core']}. У тебя {planet['pronoun']} действует {m['signs'][point['sign']]}"
     if house:
         line += f", а главная сцена — {m['houses'][house]['scene']}"
     return line + "."
@@ -107,7 +107,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
     в посте той планеты, что стоит раньше в порядке POINTS (более личной), — без дублей.
     """
     texts = load_all()
-    sections = {"angles": [], "planets": []}
+    sections = {"angles": [], "planets": [], "karmic": [], "empty": []}
     posts: dict[str, dict] = {}
     missing = 0
 
@@ -120,13 +120,13 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
         return None
 
     for a in chart["angles"]:
-        if a["key"] == "asc":
-            body = text_of(f"asc.{a['sign']}")
-            if body:
-                sections["angles"].append({"title": f"Асцендент {a['sign_in']}", "parts": [{"text": body}]})
+        name = {"asc": "Асцендент", "mc": "Середина неба"}[a["key"]]
+        body = text_of(f"{a['key']}.{a['sign']}")
+        if body:
+            sections["angles"].append({"title": f"{name} {a['sign_in']}", "parts": [{"text": body}]})
 
     for p in chart["points"]:
-        if p["key"] not in meta()["planets"]:
+        if p["key"] not in PLANETS:
             continue
         house = p.get("house") if chart["time_known"] else None
         parts = []
@@ -137,12 +137,16 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
             house_text = text_of(f"{p['key']}.house{house}")
             if house_text:
                 parts.append({"label": f"{house} дом · {house_name(house)}", "text": house_text})
+        if p["retro"]:
+            retro_text = text_of(f"retro.{p['key']}")
+            if retro_text:
+                parts.append({"label": "Ретроградное движение", "text": retro_text})
         partner_label = PARTNER.get(gender or "", {}).get(p["key"])
         if partner_label:
             partner_text = text_of(f"partner.{gender}.{p['key']}.{p['sign']}")
             if partner_text:
                 parts.append({"label": partner_label, "text": partner_text})
-        title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
+        title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "") + (", ретроградный" if p["retro"] else "")
         post = {"key": p["key"], "sign": p["sign"], "title": title,
                 "summary": summary(p, house), "parts": parts}
         posts[p["key"]] = post
@@ -158,4 +162,50 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
             posts[first]["parts"].append({
                 "label": f"{asp['aspect_name'].capitalize()} с {INSTRUMENTAL[second]} · орбис {orb}",
                 "text": body, "nature": asp["nature"]})
+    # Узлы, Лилит, Селена, Хирон: знак + дом. Для узлов — одна ось (Южный всегда напротив Северного).
+    by_key = {x["key"]: x for x in chart["points"]}
+    for key in KARMIC:
+        p = by_key[key]
+        house = p.get("house") if chart["time_known"] else None
+        parts = []
+        sign_text = text_of(f"{key}.{p['sign']}")
+        if sign_text:
+            parts.append({"text": sign_text})
+        if house:
+            house_text = text_of(f"{key}.house{house}")
+            if house_text:
+                label = (f"{house} и {(house + 5) % 12 + 1} дом · {house_name(house)} и {house_name((house + 5) % 12 + 1)}"
+                         if key == "node" else f"{house} дом · {house_name(house)}")
+                parts.append({"label": label, "text": house_text})
+        if key == "node":
+            south = by_key["south_node"]
+            # Подробно о каждом узле: знак + дом в одном блоке.
+            for side, pt, label in (("north", p, "Северный узел — куда расти"),
+                                    ("south", south, "Южный узел — на что ты опираешься")):
+                h = pt.get("house") if chart["time_known"] else None
+                bodies = [text_of(f"node_{side}.{pt['sign']}")]
+                if h:
+                    bodies.append(text_of(f"node_{side}.house{h}"))
+                bodies = [b for b in bodies if b]
+                if bodies:
+                    where = f"{pt['sign_in']}" + (f", {h} дом" if h else "")
+                    parts.append({"label": f"{label} · {where}", "lead": meta()["nodes_esoteric"][side],
+                                  "text": "\n\n".join(bodies)})
+            title = f"Северный узел {p['sign_in']}, Южный {south['sign_in']}"
+            if house:
+                title += f", {house} и {(house + 5) % 12 + 1} дом"
+        else:
+            title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
+        sections["karmic"].append({"key": key, "title": title, "summary": summary(p, house), "parts": parts})
+
+    # Пустые дома: без планет — трактовка по знаку на куспиде.
+    if chart["time_known"]:
+        occupied = {x["house"] for x in chart["points"] if x["key"] in PLANETS}
+        for h in chart["houses"]:
+            if h["num"] in occupied:
+                continue
+            body = text_of(f"cusp.house{h['num']}.{h['sign']}")
+            if body:
+                sections["empty"].append({"key": h["sign"], "title": f"{h['num']} дом {h['sign_in']} · {house_name(h['num'])}",
+                                          "parts": [{"text": body}]})
     return {"sections": sections, "missing": missing}
