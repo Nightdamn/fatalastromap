@@ -68,10 +68,11 @@ def test_dignities():
     assert dignity("jupiter", "leo") is None
 
 
-def test_aspects_sorted_and_within_orb():
+def test_aspects_sorted_like_geocult_and_within_orb():
     c = natal_chart(J2000)
-    orbs = [a["orb"] for a in c["aspects"]]
-    assert orbs == sorted(orbs)
+    order = {p["key"]: i for i, p in enumerate(c["points"] + c["angles"])}
+    keys = [tuple(sorted((order[a["a"]], order[a["b"]]))) for a in c["aspects"]]
+    assert keys == sorted(keys)          # от Солнца дальше по списку точек
     assert all(a["orb"] <= 8 for a in c["aspects"])
     # Солнце трин Сатурн — почти точный аспект на J2000.
     assert any({a["a"], a["b"]} == {"sun", "saturn"} and a["aspect"] == "trine" for a in c["aspects"])

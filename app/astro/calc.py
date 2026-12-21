@@ -101,7 +101,10 @@ def find_aspects(points: list[dict]) -> list[dict]:
                         "orb": round(orb, 2), "orb_text": f"{orb:.1f}°",
                     })
                     break
-    result.sort(key=lambda x: x["orb"])
+    # Порядок как на geocult: от Солнца дальше по списку точек (Солнце–Луна, Солнце–Меркурий, …),
+    # углы карты в конце.
+    order = {p["key"]: i for i, p in enumerate(points)}
+    result.sort(key=lambda x: tuple(sorted((order[x["a"]], order[x["b"]]))))
     return result
 
 

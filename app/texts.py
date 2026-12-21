@@ -152,7 +152,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
         posts[p["key"]] = post
         sections["planets"].append(post)
 
-    for asp in sorted(chart["aspects"], key=lambda a: a["orb"]):
+    for asp in chart["aspects"]:          # уже по порядку geocult: от Солнца дальше
         first, second = sorted((asp["a"], asp["b"]), key=lambda k: _ORDER.get(k, 999))
         if first not in posts or second not in INSTRUMENTAL:
             continue
