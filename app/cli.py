@@ -14,6 +14,18 @@ from .astro.constants import ASPECTS, PLANETS, SIGN_KEYS
 from .db import ex, q1, tx
 
 
+# Аспекты, которых не бывает: Меркурий отходит от Солнца не дальше ~28°, Венера — не дальше ~48°,
+# Меркурий от Венеры — не дальше ~76°; у Урана, Нептуна и Плутона часть аспектов не случалась
+# у рождённых в 1900–2030 годах.
+IMPOSSIBLE_ASPECTS = (
+    {f"aspect.sun.{a}.mercury" for a in ("sextile", "square", "trine", "opposition")}
+    | {f"aspect.sun.{a}.venus" for a in ("sextile", "square", "trine", "opposition")}
+    | {f"aspect.mercury.{a}.venus" for a in ("square", "trine", "opposition")}
+    | {f"aspect.uranus.{a}.neptune" for a in ("square", "trine")}
+    | {f"aspect.neptune.{a}.pluto" for a in ("conjunction", "square", "trine", "opposition")}
+)
+
+
 def check_content() -> int:
     errors = 0
     items = texts.load_all()
@@ -22,12 +34,23 @@ def check_content() -> int:
     valid |= {f"asc.{s}" for s in SIGN_KEYS}
     order = PLANETS + ["asc"]
     valid |= {f"aspect.{a}.{asp[0]}.{b}" for i, a in enumerate(order) for b in order[i + 1:] for asp in ASPECTS}
+    valid -= IMPOSSIBLE_ASPECTS
     for key, item in items.items():
         if key not in valid:
             print(f"неизвестный ключ: {key}"); errors += 1
         for f in ("title", "meaning", "clean", "raw"):
             if not item.get(f):
                 print(f"{key}: нет поля {f}"); errors += 1
+    m = texts.meta()
+    for p in PLANETS:
+        if p not in m["planets"]:
+            print(f"meta: нет планеты {p}"); errors += 1
+    for sgn in SIGN_KEYS:
+        if sgn not in m["signs"]:
+            print(f"meta: нет знака {sgn}"); errors += 1
+    for n in range(1, 13):
+        if n not in m["houses"]:
+            print(f"meta: нет дома {n}"); errors += 1
     data = amulets.planet_data()
     for p in PLANETS:
         if p not in data:

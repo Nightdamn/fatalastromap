@@ -68,7 +68,7 @@
   <p class="note">{{ 'Плацидус' if chart.house_system == 'placidus' else 'Порфирий: за полярным кругом Плацидус не строится' }}</p>
   <ol class="houses">
     {% for h in chart.houses %}
-      <li><span class="h-num">{{ ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][h.num - 1] }}</span>{{ glyph(h.sign, 'gl gl-cell') }}{{ h.sign_name }} <span class="num">{{ h.deg_text }}</span></li>
+      <li><span class="h-num">{{ ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][h.num - 1] }}</span><span class="h-body"><span class="h-name">{{ house_name(h.num) }}</span>{{ glyph(h.sign, 'gl gl-cell') }}{{ h.sign_name }} <span class="num">{{ h.deg_text }}</span></span></li>
     {% endfor %}
   </ol>
   {% endif %}
@@ -88,14 +88,18 @@
 </section>
 
 <section class="sheet reading">
-  {% set titles = {'angles': 'Как тебя видят', 'signs': 'Планеты в знаках', 'houses': 'Планеты в домах', 'aspects': 'Аспекты'} %}
-  {% for key in ['angles', 'signs', 'houses', 'aspects'] %}
+  {% set titles = {'angles': 'Как тебя видят', 'planets': 'Планеты'} %}
+  {% for key in ['angles', 'planets'] %}
     {% if interp.sections[key] %}
       <h2>{{ titles[key] }}</h2>
       {% for t in interp.sections[key] %}
         <article class="entry">
-          <h3>{{ t.title }}</h3>
-          {% for para in t.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}
+          <h3>{% if t.key %}{{ glyph(t.key, 'gl gl-head') }}{% endif %}{{ t.title }}</h3>
+          {% if t.summary %}<p class="entry-sum">{{ t.summary }}</p>{% endif %}
+          {% for part in t.parts %}
+            {% if part.label %}<p class="entry-part">{% if part.nature %}<span class="asp-mark {{ part.nature }}"></span>{% endif %}{{ part.label }}</p>{% endif %}
+            {% for para in part.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}
+          {% endfor %}
         </article>
       {% endfor %}
     {% endif %}

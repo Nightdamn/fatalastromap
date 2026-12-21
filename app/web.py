@@ -21,7 +21,7 @@ from .db import ex, q, q1, tx
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-templates.env.globals.update(TIERS=billing.TIERS, glyph=glyph, sprite=sprite)
+templates.env.globals.update(TIERS=billing.TIERS, glyph=glyph, sprite=sprite, house_name=texts.house_name)
 
 MODE_COOKIE = "fam_mode"
 GUEST_COOKIE = "fam_guest"        # карты, построенные до входа: привяжем к аккаунту при входе

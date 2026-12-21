@@ -3,6 +3,8 @@
 Каждая трактовка — смысл (тезисы по методике geocult) и два текста нашего голоса:
 clean («прилично») и raw («без цензуры», 18+). Подробно — docs/VOICE.md.
 
+Тексты планет показываются микропостами: сводка (content/meta.yaml) + знак + дом.
+
 Ключи:
   <планета>.<знак>          sun.aries        — планета в знаке
   <планета>.house<N>        moon.house4      — планета в доме
@@ -47,36 +49,86 @@ def _pick(item: dict, mode: str) -> str:
     return (item.get(mode) or item.get("clean") or "").strip()
 
 
+@lru_cache(maxsize=1)
+def meta() -> dict:
+    """Справочник для сводки: суть планет, манера знаков, сферы домов (content/meta.yaml)."""
+    return yaml.safe_load((CONTENT_DIR.parent / "meta.yaml").read_text(encoding="utf-8"))
+
+
+def house_name(num: int) -> str:
+    return meta()["houses"][num]["name"]
+
+
+def summary(point: dict, house: int | None) -> str:
+    """Строка-сводка микропоста по формуле «планета = что, знак = как, дом = где»."""
+    m = meta()
+    planet = m["planets"][point["key"]]
+    line = f"{point['name']} — это {planet['core']}. У тебя {planet['pronoun']} действует {m['signs'][point['sign']]}"
+    if house:
+        line += f", а главная сцена — {m['houses'][house]['scene']}"
+    return line + "."
+
+
+# Творительный падеж для подписей аспектов: «Квадрат с Сатурном».
+INSTRUMENTAL = {
+    "sun": "Солнцем", "moon": "Луной", "mercury": "Меркурием", "venus": "Венерой", "mars": "Марсом",
+    "jupiter": "Юпитером", "saturn": "Сатурном", "uranus": "Ураном", "neptune": "Нептуном",
+    "pluto": "Плутоном", "asc": "Асцендентом",
+}
+
+
 def for_chart(chart: dict, mode: str = "clean") -> dict:
-    """Трактовки для карты, сгруппированные по разделам, и счётчик ещё не написанных."""
+    """Трактовки для карты по разделам и счётчик ещё не написанных.
+
+    Раздел planets — микропосты: по одному на планету, в каждом сводка, трактовка
+    знака, трактовка дома (если время рождения известно) и аспекты. Аспект показывается
+    в посте той планеты, что стоит раньше в порядке POINTS (более личной), — без дублей.
+    """
     texts = load_all()
-    sections = {"angles": [], "signs": [], "houses": [], "aspects": []}
+    sections = {"angles": [], "planets": []}
+    posts: dict[str, dict] = {}
     missing = 0
 
-    def add(section: str, key: str, title: str) -> None:
+    def text_of(key: str) -> str | None:
         nonlocal missing
         item = texts.get(key)
         if item and _pick(item, mode):
-            sections[section].append({"key": key, "title": item.get("title") or title,
-                                      "text": _pick(item, mode)})
-        else:
-            missing += 1
+            return _pick(item, mode)
+        missing += 1
+        return None
 
     for a in chart["angles"]:
         if a["key"] == "asc":
-            add("angles", f"asc.{a['sign']}", f"Асцендент {a['sign_in']}")
+            body = text_of(f"asc.{a['sign']}")
+            if body:
+                sections["angles"].append({"title": f"Асцендент {a['sign_in']}", "parts": [{"text": body}]})
+
     for p in chart["points"]:
-        if p["key"] in ("node", "lilith", "chiron"):
+        if p["key"] not in meta()["planets"]:
             continue
-        add("signs", f"{p['key']}.{p['sign']}", f"{p['name']} {p['sign_in']}")
-    if chart["time_known"]:
-        for p in chart["points"]:
-            if p["key"] in ("node", "lilith", "chiron"):
-                continue
-            add("houses", f"{p['key']}.house{p['house']}", f"{p['name']} в {p['house']} доме")
-    for asp in chart["aspects"]:
-        if asp["a"] in ("node", "lilith", "chiron", "mc") or asp["b"] in ("node", "lilith", "chiron", "mc"):
+        house = p.get("house") if chart["time_known"] else None
+        parts = []
+        sign_text = text_of(f"{p['key']}.{p['sign']}")
+        if sign_text:
+            parts.append({"text": sign_text})
+        if house:
+            house_text = text_of(f"{p['key']}.house{house}")
+            if house_text:
+                parts.append({"label": f"{house} дом · {house_name(house)}", "text": house_text})
+        title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
+        post = {"key": p["key"], "sign": p["sign"], "title": title,
+                "summary": summary(p, house), "parts": parts}
+        posts[p["key"]] = post
+        sections["planets"].append(post)
+
+    for asp in sorted(chart["aspects"], key=lambda a: a["orb"]):
+        first, second = sorted((asp["a"], asp["b"]), key=lambda k: _ORDER.get(k, 999))
+        if first not in posts or second not in INSTRUMENTAL:
             continue
-        add("aspects", aspect_key(asp["a"], asp["aspect"], asp["b"]),
-            f"{asp['a_name']}, {asp['aspect_name']}, {asp['b_name']}")
+        body = text_of(aspect_key(first, asp["aspect"], second))
+        if body:
+            orb = asp["orb_text"].replace(".", ",")
+            posts[first]["parts"].append({
+                "label": f"{asp['aspect_name'].capitalize()} с {INSTRUMENTAL[second]} · орбис {orb}",
+                "text": body, "nature": asp["nature"]})
     return {"sections": sections, "missing": missing}
