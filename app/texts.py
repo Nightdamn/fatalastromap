@@ -78,5 +78,5 @@ def for_chart(chart: dict, mode: str = "clean") -> dict:
         if asp["a"] in ("node", "lilith", "chiron", "mc") or asp["b"] in ("node", "lilith", "chiron", "mc"):
             continue
         add("aspects", aspect_key(asp["a"], asp["aspect"], asp["b"]),
-            f"{asp['a_name']} — {asp['aspect_name']} — {asp['b_name']}")
+            f"{asp['a_name']}, {asp['aspect_name']}, {asp['b_name']}")
     return {"sections": sections, "missing": missing}

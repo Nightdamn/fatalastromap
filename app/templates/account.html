@@ -1,24 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Кабинет — Fatal Astro Map{% endblock %}
 {% block content %}
-<section class="card">
-  <div class="split">
-    <div>
-      <h1>Кабинет</h1>
-      <p class="muted">{{ user.email }}</p>
-    </div>
-    <form method="post" action="/logout"><button class="btn ghost small" type="submit">Выйти</button></form>
+<section class="sheet">
+  <div class="head-row">
+    <h1>Кабинет</h1>
+    <form method="post" action="/logout"><button class="btn btn-line" type="submit">Выйти</button></form>
   </div>
-  {% if request.query_params.get('paid') %}<div class="alert ok">Подписка включена. Демо-режим: деньги не списывались.</div>{% endif %}
+  <p class="muted">{{ user.email }}</p>
+  {% if request.query_params.get('paid') %}<p class="alert ok" role="status">Подписка включена. Демо-режим: деньги не списывались.</p>{% endif %}
   <h2>Подписка</h2>
   {% if subscription %}
-    <p>«{{ TIERS[subscription.tier].name }}» до {{ subscription.expires_at[8:10] }}.{{ subscription.expires_at[5:7] }}.{{ subscription.expires_at[:4] }}</p>
+    <p>«{{ TIERS[subscription.tier].name }}» до {{ subscription.expires_at[8:10] }}.{{ subscription.expires_at[5:7] }}.{{ subscription.expires_at[:4] }}. <a href="/pricing">Продлить или сменить</a></p>
   {% else %}
     <p>Бесплатный уровень. <a href="/pricing">Что даёт подписка</a></p>
   {% endif %}
 </section>
 
-<section class="card">
+<section class="sheet">
   <h2>Мои карты</h2>
   {% if charts %}
   <ul class="chart-list">
@@ -28,8 +26,8 @@
     {% endfor %}
   </ul>
   {% else %}
-    <p class="muted">Пока пусто.</p>
+    <p class="muted">Пока ни одной. Первая строится за минуту.</p>
   {% endif %}
-  <a class="btn primary wide" href="/">Построить карту</a>
+  <a class="btn btn-main" href="/">Построить карту {{ glyph('arrow', 'gl gl-btn') }}</a>
 </section>
 {% endblock %}

@@ -8,3 +8,6 @@ data/*.db-*
 !data/ephe/
 .idea/
 .vscode/
+.impeccable/review/
+.impeccable/decision-payload.json
+.impeccable/mocks/

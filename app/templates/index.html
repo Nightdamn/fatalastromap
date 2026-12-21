@@ -1,66 +1,93 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="hero">
-  <h1>Натальная карта.<br>Без сюсюканья.</h1>
-  <p class="lead">Где ты родился, когда — и мы честно расскажем, что из этого вышло. И подберём амулеты на те места, где тонко.</p>
+<section class="plate plate-sky" aria-labelledby="sky-title">
+  <div class="plate-in">
+    <figure class="plate-fig">
+      {{ sky.svg | safe }}
+      <figcaption>
+        <b id="sky-title">Небо сейчас</b>
+        <span>{{ sky.when }}</span>
+        <span>{{ sky.summary }}</span>
+      </figcaption>
+    </figure>
+  </div>
 </section>
 
-<form class="card birth-form" method="post" action="/chart" autocomplete="off" novalidate>
-  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<section class="sheet intro">
+  <h1>Натальная карта. Без&nbsp;сюсюканья.</h1>
+  <p class="lead">Считаем по швейцарским эфемеридам с точностью до угловой минуты. Объясняем человеческим языком: что у тебя в небе и что с этим делать.</p>
+</section>
 
-  <label class="field">
-    <span>Имя или подпись карты</span>
-    <input name="name" maxlength="80" placeholder="Например: я, мама, бывший" value="{{ form.name or '' }}">
-  </label>
+<section class="sheet">
+  <form class="order" method="post" action="/chart" autocomplete="off" novalidate>
+    <h2 class="order-title">Заявка на карту</h2>
+    {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
-  <div class="row">
     <label class="field">
-      <span>Дата рождения <i>*</i></span>
-      <input name="birth_date" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"
-             data-mask="date" value="{{ form.birth_date or '' }}" required>
+      <span class="field-label">Подпись карты</span>
+      <input name="name" maxlength="80" placeholder="Например: я, мама, бывший" value="{{ form.name or '' }}">
     </label>
-    <label class="field">
-      <span>Время рождения <i>*</i></span>
-      <input name="birth_time" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5"
-             data-mask="time" value="{{ form.birth_time or '' }}">
-    </label>
-  </div>
-  <label class="check">
-    <input type="checkbox" name="time_unknown" value="1" {% if form.time_unknown %}checked{% endif %}>
-    <span>Время неизвестно — посчитаем на полдень, без домов и асцендента</span>
-  </label>
 
-  <label class="field city-field">
-    <span>Место рождения <i>*</i></span>
-    <input name="place" id="place" placeholder="Начните вводить город" value="{{ form.place or '' }}">
-    <ul class="suggest" id="suggest" hidden></ul>
-  </label>
-
-  <details class="coords" {% if form.lat and not form.tz %}open{% endif %}>
-    <summary>Координаты и часовой пояс</summary>
-    <div class="row">
-      <label class="field"><span>Широта</span>
-        <input name="lat" id="lat" inputmode="decimal" placeholder="55.7558" value="{{ form.lat or '' }}"></label>
-      <label class="field"><span>Долгота</span>
-        <input name="lon" id="lon" inputmode="decimal" placeholder="37.6173" value="{{ form.lon or '' }}"></label>
+    <div class="pair">
+      <label class="field">
+        <span class="field-label">Дата рождения <i>*</i></span>
+        <input name="birth_date" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"
+               data-mask="date" value="{{ form.birth_date or '' }}" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Время <i>*</i></span>
+        <input name="birth_time" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5"
+               data-mask="time" value="{{ form.birth_time or '' }}">
+      </label>
     </div>
-    <label class="field"><span>Часовой пояс</span>
-      <input name="tz" id="tz" placeholder="Определим по координатам" value="{{ form.tz or '' }}"></label>
-    <p class="hint">Заполняется само, когда выбираете город. Если родились в деревне, которой нет в списке, — впишите координаты ближайшего места вручную, пояс определим сами.</p>
-  </details>
+    <label class="check">
+      <input type="checkbox" name="time_unknown" value="1" {% if form.time_unknown %}checked{% endif %}>
+      <span>Время неизвестно: посчитаем на полдень, без домов и асцендента</span>
+    </label>
 
-  <button class="btn primary wide" type="submit">Построить карту</button>
-</form>
+    <label class="field city-field">
+      <span class="field-label">Место рождения <i>*</i></span>
+      <input name="place" id="place" placeholder="Начните вводить город" value="{{ form.place or '' }}"
+             role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+      <ul class="suggest" id="suggest" role="listbox" hidden></ul>
+    </label>
+
+    <details class="coords" {% if form.lat and not form.tz %}open{% endif %}>
+      <summary>Координаты и часовой пояс</summary>
+      <div class="pair">
+        <label class="field"><span class="field-label">Широта</span>
+          <input name="lat" id="lat" inputmode="decimal" placeholder="55.7558" value="{{ form.lat or '' }}"></label>
+        <label class="field"><span class="field-label">Долгота</span>
+          <input name="lon" id="lon" inputmode="decimal" placeholder="37.6173" value="{{ form.lon or '' }}"></label>
+      </div>
+      <label class="field"><span class="field-label">Часовой пояс</span>
+        <input name="tz" id="tz" placeholder="Определим по координатам" value="{{ form.tz or '' }}"></label>
+      <p class="note">Заполняется само, когда выбираете город. Если места нет в списке, впишите координаты ближайшего, пояс определим сами.</p>
+    </details>
+
+    <button class="btn btn-main" type="submit">Построить карту {{ glyph('arrow', 'gl gl-btn') }}</button>
+  </form>
+</section>
+
+<section class="sheet contents">
+  <h2>Что будет в карте</h2>
+  <dl class="toc">
+    <dt>Круг</dt><dd>Положение планет, домов и аспектов в момент рождения, как на листе атласа.</dd>
+    <dt>Каталог</dt><dd>Знак, градус и дом каждой планеты, достоинства, аспекты с орбисами.</dd>
+    <dt>Трактовки</dt><dd>По каждому положению, в двух версиях: прилично или без цензуры.</dd>
+    <dt>Амулеты</dt><dd>Камни для мест, где карте тонко. Подробности по подписке.</dd>
+  </dl>
+</section>
 
 {% if charts %}
-<section class="card">
+<section class="sheet">
   <h2>Мои карты</h2>
   <ul class="chart-list">
     {% for c in charts %}
-    <li><a href="/c/{{ c.slug }}">{{ c.name or 'Без подписи' }}</a> <span class="muted">{{ c.birth_date }} · {{ c.place }}</span></li>
+    <li><a href="/c/{{ c.slug }}">{{ c.name or 'Без подписи' }}</a> <span class="muted">{{ c.birth_date[8:10] }}.{{ c.birth_date[5:7] }}.{{ c.birth_date[:4] }} · {{ c.place }}</span></li>
     {% endfor %}
   </ul>
 </section>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/form.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=2"></script>{% endblock %}

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import re
 import secrets
-from datetime import date, datetime, time
+import time as _time
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -14,12 +15,13 @@ from fastapi.templating import Jinja2Templates
 
 from . import accounts, amulets, billing, chart_svg, geo, texts
 from .astro.calc import Birth, natal_chart
+from .glyphs import glyph, sprite
 from .config import settings
 from .db import ex, q, q1, tx
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-templates.env.globals["TIERS"] = billing.TIERS
+templates.env.globals.update(TIERS=billing.TIERS, glyph=glyph, sprite=sprite)
 
 MODE_COOKIE = "fam_mode"
 GUEST_COOKIE = "fam_guest"        # карты, построенные до входа: привяжем к аккаунту при входе
@@ -59,6 +61,27 @@ def _attach_guest_charts(request: Request, user_id: int) -> None:
 
 # ---------- главная и построение карты ----------
 
+_SKY = {"at": 0.0, "data": None}
+SKY_TTL = 600   # «небо сейчас» пересчитываем раз в 10 минут
+
+
+def sky_now() -> dict:
+    """Положения планет на текущий момент — обложка главной. Без домов: место не важно."""
+    if _SKY["data"] is None or _time.time() - _SKY["at"] > SKY_TTL:
+        now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+        chart = natal_chart(Birth(now.date(), now.time(), 0.0, 0.0, "UTC"))
+        chart = {**chart, "houses": [], "angles": [],
+                 "aspects": [a for a in chart["aspects"] if "asc" not in (a["a"], a["b"])
+                             and "mc" not in (a["a"], a["b"])]}
+        sun, moon = chart["points"][0], chart["points"][1]
+        _SKY["data"] = {
+            "svg": chart_svg.render(chart, "Небо сейчас"),
+            "when": now.strftime("%d.%m.%Y, %H:%M UTC"),
+            "summary": f"Солнце {sun['sign_in']} {sun['deg_text']}, Луна {moon['sign_in']} {moon['deg_text']}",
+        }
+        _SKY["at"] = _time.time()
+    return _SKY["data"]
+
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request):
     user = accounts.current_user(request)
@@ -67,7 +90,7 @@ def index(request: Request):
         with tx() as conn:
             charts = q(conn, "SELECT slug, name, birth_date, place FROM charts WHERE user_id = ? "
                              "ORDER BY id DESC LIMIT 20", (user["id"],))
-    return page(request, "index.html", charts=charts, form={}, error=None)
+    return page(request, "index.html", charts=charts, form={}, error=None, sky=sky_now())
 
 
 @router.get("/api/cities")
@@ -120,7 +143,7 @@ def create_chart(request: Request, name: str = Form(""), birth_date: str = Form(
     try:
         birth, time_str = _parse_birth(form)
     except ValueError as e:
-        return page(request, "index.html", status=422, charts=[], form=form, error=str(e))
+        return page(request, "index.html", status=422, charts=[], form=form, error=str(e), sky=sky_now())
     user = accounts.current_user(request)
     slug = secrets.token_urlsafe(8)
     with tx() as conn:

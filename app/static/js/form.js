@@ -26,7 +26,7 @@
   var lat = document.getElementById("lat"), lon = document.getElementById("lon"), tz = document.getElementById("tz");
   var timer = null, items = [], active = -1;
 
-  function close() { list.hidden = true; active = -1; }
+  function close() { list.hidden = true; active = -1; place.setAttribute("aria-expanded", "false"); }
   function choose(c) {
     place.value = c.label;
     lat.value = c.lat.toFixed(4);
@@ -39,11 +39,13 @@
     items.forEach(function (c, i) {
       var li = document.createElement("li");
       li.textContent = c.label;
-      if (i === active) li.className = "active";
+      li.setAttribute("role", "option");
+      if (i === active) { li.className = "active"; li.setAttribute("aria-selected", "true"); }
       li.addEventListener("mousedown", function (e) { e.preventDefault(); choose(c); });
       list.appendChild(li);
     });
     list.hidden = items.length === 0;
+    place.setAttribute("aria-expanded", items.length ? "true" : "false");
   }
   place.addEventListener("input", function () {
     // Город поменяли руками — старые координаты больше не подходят.
