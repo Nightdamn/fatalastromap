@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ name_a }} и {{ name_b }}: совместимость — Fatal Astro Map{% endblock %}
+{% block content %}
+<section class="plate">
+  <div class="plate-in">
+    <figure class="plate-fig">
+      {{ svg | safe }}
+      <figcaption>
+        <b>{{ 'Деловая совместимость' if kind == 'business' else 'Совместимость' }}</b>
+        <span>{{ name_b }}: внешнее кольцо</span>
+        <span>{{ name_a }}: внутреннее кольцо</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sheet chart-top">
+  <h1 class="pair-title">{{ name_a }} и {{ name_b }}</h1>
+  <p class="percent"><span class="percent-num">{{ result.percent }}%</span> <span class="muted">совместимость по аспектам между картами</span></p>
+  <div class="tools">
+    <form method="post" action="/mode" class="switch" aria-label="Версия текстов">
+      {% if mode == 'raw' %}
+        <input type="hidden" name="mode" value="clean">
+        <button type="submit" class="switch-opt">Прилично</button>
+        <span class="switch-opt is-on" aria-current="true">Без цензуры</span>
+      {% else %}
+        <input type="hidden" name="mode" value="raw"><input type="hidden" name="adult" value="1">
+        <span class="switch-opt is-on" aria-current="true">Прилично</span>
+        <button type="submit" class="switch-opt" title="Тексты с матом. Нажимая, вы подтверждаете, что вам есть 18">Без цензуры 18+</button>
+      {% endif %}
+    </form>
+    <button type="button" class="btn btn-line" data-share>{{ glyph('share', 'gl gl-btn') }} Поделиться</button>
+  </div>
+</section>
+
+<section class="sheet reading">
+  <h2>По сферам</h2>
+  {% for s in result.spheres %}
+  <article class="entry sphere">
+    <h3>{{ s.name }} <span class="sphere-val">{{ s.value }}%</span></h3>
+    <div class="bar" role="img" aria-label="{{ s.name }}: {{ s.value }} из 100"><span style="width: {{ s.value }}%"></span></div>
+    {% if s.text %}<p>{{ s.text }}</p>{% endif %}
+  </article>
+  {% endfor %}
+
+  <h2>Аспекты между картами</h2>
+  {% if not full %}<p class="note">Показаны пять главных аспектов. Остальные и планеты в домах партнёра — в подписке «{{ need_tier.name }}».</p>{% endif %}
+  {% for a in shown %}
+  <article class="entry">
+    <h3><span class="asp-mark {{ a.nature }}"></span>{{ a.title }}</h3>
+    <p class="entry-sum">Орбис {{ a.orb_text }}</p>
+    {% if a.text %}{% for para in a.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}{% endif %}
+  </article>
+  {% endfor %}
+  {% if locked %}
+  <div class="locked-list">
+    <p class="locked">{{ glyph('lock', 'gl gl-cell') }}Ещё {{ locked|length }} аспектов с трактовками — в подписке «{{ need_tier.name }}». <a href="/pricing">Посмотреть</a></p>
+    <ul class="reasons">{% for a in locked %}<li>{{ a.title }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if his_in_her or her_in_his %}
+  <h2>Планеты в домах партнёра</h2>
+  {% for title, rows in [('Его планеты в её домах', his_in_her), ('Её планеты в его домах', her_in_his)] %}
+    {% if rows %}
+    <h3 class="overlay-title">{{ title }}</h3>
+    {% for r in rows %}
+    <article class="entry">
+      <p class="entry-part">{{ glyph(r.planet, 'gl gl-cell') }}{{ r.name }} · {{ r.house }} дом · {{ r.house_name }}</p>
+      {% if r.text %}<p>{{ r.text }}</p>{% endif %}
+    </article>
+    {% endfor %}
+    {% endif %}
+  {% endfor %}
+  {% if not full %}<p class="locked">{{ glyph('lock', 'gl gl-cell') }}Трактовки домов — в подписке «{{ need_tier.name }}». <a href="/pricing">Посмотреть</a></p>{% endif %}
+  {% elif kind == 'love' %}
+  <p class="note">Планеты в домах партнёра показываем, когда у обоих известно время рождения.</p>
+  {% endif %}
+</section>
+
+<section class="sheet chart-end">
+  <p class="note">Карты по отдельности: <a href="/c/{{ m.slug }}">{{ name_a }}</a>, <a href="/c/{{ f.slug }}">{{ name_b }}</a>.</p>
+  <a class="btn btn-line" href="/compat{{ '?kind=business' if kind == 'business' else '' }}">Сравнить другую пару</a>
+  {% if is_owner %}
+  <form method="post" action="/p/{{ pair.slug }}/delete" class="inline" data-confirm="Точно удалить?">
+    <button class="btn btn-line btn-danger" type="submit">Удалить пару</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script>{% endblock %}

@@ -277,7 +277,10 @@ def account(request: Request):
     with tx() as conn:
         charts = q(conn, "SELECT slug, name, birth_date, birth_time, place FROM charts "
                          "WHERE user_id = ? ORDER BY id DESC", (user["id"],))
-    return page(request, "account.html", charts=charts,
+        pairs = q(conn, """SELECT p.slug, p.kind, m.name AS a_name, f.name AS b_name FROM pairs p
+                            JOIN charts m ON m.id = p.chart_m_id JOIN charts f ON f.id = p.chart_f_id
+                            WHERE p.user_id = ? ORDER BY p.id DESC""", (user["id"],))
+    return page(request, "account.html", charts=charts, pairs=pairs,
                 subscription=billing.active_subscription(user["id"]))
 
 

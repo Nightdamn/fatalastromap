@@ -91,6 +91,8 @@ p { margin: 0 0 .85em; }
 .wheel .w-planet.lum { color: var(--sulfur); }
 .wheel .w-star { fill: var(--plate-ink); }
 .wheel .w-star.lum { fill: var(--sulfur); }
+.wheel .w-planet.his { color: var(--soft); }
+.wheel .w-star.his { fill: var(--soft); }
 .wheel .w-lead { stroke: var(--plate-faint); stroke-width: 1; }
 .wheel .w-cusp { stroke: var(--plate-soft); stroke-width: .8; stroke-dasharray: 2 4; }
 .wheel .w-axis { stroke: var(--plate-ink); stroke-width: 1.4; }
@@ -250,6 +252,27 @@ button.switch-opt:hover { background: var(--paper-2); }
 .current-mark { display: block; margin-top: 6px; font: 500 12px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--ultra); }
 .tier-act { width: 1%; white-space: nowrap; }
 .tier-act .btn { width: auto; }
+
+/* совместимость */
+.kind-switch { margin-top: 18px; max-width: 360px; }
+.kind-switch .seg-opt { text-decoration: none; }
+.kind-switch .seg-opt span.is-on { color: var(--ink); border-bottom-color: var(--ultra); }
+.persons { display: grid; grid-template-columns: 1fr; gap: 8px 40px; }
+@media (min-width: 760px) { .persons { grid-template-columns: 1fr 1fr; } .sheet:has(.persons) { max-width: 1040px; } }
+.person { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+.person > legend { padding: 0; }
+.saved { margin-bottom: 16px; }
+.saved-opt { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rule); cursor: pointer; font-size: 16px; }
+.saved-opt input { accent-color: var(--ultra); }
+.pair-title { font-size: clamp(28px, 6vw, 44px); }
+.percent { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.percent-num { font: 500 clamp(48px, 12vw, 80px)/1 var(--display); color: var(--ultra); letter-spacing: -.02em; }
+.sphere h3 { display: flex; justify-content: space-between; gap: 12px; }
+.sphere-val { font-variant-numeric: tabular-nums; color: var(--ultra); }
+.bar { height: 6px; background: var(--paper-2); margin: 4px 0 14px; }
+.bar span { display: block; height: 100%; background: var(--ultra); }
+.overlay-title { margin-top: 24px; color: var(--ink); }
+.locked-list .reasons li::before { background: var(--rule); outline-color: var(--rule); }
 
 /* выходные данные: подвал */
 .colophon { margin-top: 72px; background: var(--ultra-deep); color: var(--plate-soft); font-size: 14px; }

@@ -19,7 +19,7 @@
 </section>
 
 <section class="sheet">
-  <form class="order" method="post" action="/chart" autocomplete="off" novalidate>
+  <form class="order" method="post" action="/chart" autocomplete="off" novalidate data-birth>
     <h2 class="order-title">Заявка на карту</h2>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
@@ -45,31 +45,31 @@
       <label class="field">
         <span class="field-label">Время <i>*</i></span>
         <input name="birth_time" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5"
-               data-mask="time" value="{{ form.birth_time or '' }}">
+               data-mask="time" data-role="time" value="{{ form.birth_time or '' }}">
       </label>
     </div>
     <label class="check">
-      <input type="checkbox" name="time_unknown" value="1" {% if form.time_unknown %}checked{% endif %}>
+      <input type="checkbox" name="time_unknown" value="1" data-role="unknown" {% if form.time_unknown %}checked{% endif %}>
       <span>Время неизвестно: посчитаем на полдень, без домов и асцендента</span>
     </label>
 
     <label class="field city-field">
       <span class="field-label">Место рождения <i>*</i></span>
-      <input name="place" id="place" placeholder="Начните вводить город" value="{{ form.place or '' }}"
+      <input name="place" id="place" data-role="place" placeholder="Начните вводить город" value="{{ form.place or '' }}"
              role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
-      <ul class="suggest" id="suggest" role="listbox" hidden></ul>
+      <ul class="suggest" id="suggest" role="listbox" data-role="suggest" hidden></ul>
     </label>
 
     <details class="coords" {% if form.lat and not form.tz %}open{% endif %}>
       <summary>Координаты и часовой пояс</summary>
       <div class="pair">
         <label class="field"><span class="field-label">Широта</span>
-          <input name="lat" id="lat" inputmode="decimal" placeholder="55.7558" value="{{ form.lat or '' }}"></label>
+          <input name="lat" id="lat" data-role="lat" inputmode="decimal" placeholder="55.7558" value="{{ form.lat or '' }}"></label>
         <label class="field"><span class="field-label">Долгота</span>
-          <input name="lon" id="lon" inputmode="decimal" placeholder="37.6173" value="{{ form.lon or '' }}"></label>
+          <input name="lon" id="lon" data-role="lon" inputmode="decimal" placeholder="37.6173" value="{{ form.lon or '' }}"></label>
       </div>
       <label class="field"><span class="field-label">Часовой пояс</span>
-        <input name="tz" id="tz" placeholder="Определим по координатам" value="{{ form.tz or '' }}"></label>
+        <input name="tz" id="tz" data-role="tz" placeholder="Определим по координатам" value="{{ form.tz or '' }}"></label>
       <p class="note">Заполняется само, когда выбираете город. Если места нет в списке, впишите координаты ближайшего, пояс определим сами.</p>
     </details>
 
@@ -84,6 +84,7 @@
     <dt>Каталог</dt><dd>Знак, градус и дом каждой планеты, достоинства, аспекты с орбисами.</dd>
     <dt>Трактовки</dt><dd>По каждому положению, в двух версиях: прилично или без цензуры.</dd>
     <dt>Амулеты</dt><dd>Камни для мест, где карте тонко. Подробности по подписке.</dd>
+    <dt>Совместимость</dt><dd>Сравнение двух карт: <a href="/compat">в отношениях</a> или <a href="/compat?kind=business">в деле</a>, с процентом и разбором по сферам.</dd>
   </dl>
 </section>
 
@@ -98,4 +99,4 @@
 </section>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/form.js?v=2"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=3"></script>{% endblock %}

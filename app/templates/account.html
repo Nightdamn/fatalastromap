@@ -36,5 +36,25 @@
   {% endif %}
   <a class="btn btn-main" href="/">Построить карту {{ glyph('arrow', 'gl gl-btn') }}</a>
 </section>
+
+<section class="sheet">
+  <h2>Совместимость</h2>
+  {% if pairs %}
+  <ul class="chart-list">
+    {% for p in pairs %}
+    <li class="chart-row">
+      <div class="chart-row-main"><a href="/p/{{ p.slug }}">{{ p.a_name or ('Первый' if p.kind == 'business' else 'Он') }} и {{ p.b_name or ('Второй' if p.kind == 'business' else 'Она') }}</a>
+        <span class="muted">{{ 'Дело' if p.kind == 'business' else 'Отношения' }}</span></div>
+      <form method="post" action="/p/{{ p.slug }}/delete" data-confirm="Точно удалить?">
+        <button class="btn btn-line btn-danger btn-small" type="submit">Удалить</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p class="muted">Пока ни одной пары.</p>
+  {% endif %}
+  <a class="btn btn-line" href="/compat">Сравнить две карты</a>
+</section>
 {% endblock %}
 {% block scripts %}<script src="/static/js/confirm.js?v=1"></script>{% endblock %}

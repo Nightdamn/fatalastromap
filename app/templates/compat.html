@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Совместимость — Fatal Astro Map{% endblock %}
+
+{% macro person(p, title, saved_list, gender_choice) %}
+{% set fp = form[p] %}
+<fieldset class="person">
+  <legend class="order-title">{{ title }}</legend>
+  {% if saved_list %}
+  <div class="saved" data-saved="new-{{ p }}">
+    <p class="field-label">Из моих карт</p>
+    <label class="saved-opt"><input type="radio" name="{{ p }}_chart" value="" {% if not fp.chart %}checked{% endif %}><span>Ввести данные заново</span></label>
+    {% for c in saved_list %}
+    <label class="saved-opt"><input type="radio" name="{{ p }}_chart" value="{{ c.slug }}" {% if fp.chart == c.slug %}checked{% endif %}>
+      <span>{{ c.name or 'Без подписи' }} <span class="muted">{{ c.birth_date[8:10] }}.{{ c.birth_date[5:7] }}.{{ c.birth_date[:4] }}{% if c.place %} · {{ c.place }}{% endif %}</span></span></label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div id="new-{{ p }}" data-birth>
+    <label class="field"><span class="field-label">Имя или подпись</span>
+      <input name="{{ p }}_name" maxlength="80" value="{{ fp.name or '' }}"></label>
+    {% if gender_choice %}
+    <fieldset class="field gender">
+      <legend class="field-label">Пол <i>*</i></legend>
+      <div class="seg">
+        <label class="seg-opt"><input type="radio" name="{{ p }}_gender" value="f" {% if fp.gender == 'f' %}checked{% endif %}><span>Женский</span></label>
+        <label class="seg-opt"><input type="radio" name="{{ p }}_gender" value="m" {% if fp.gender == 'm' %}checked{% endif %}><span>Мужской</span></label>
+      </div>
+    </fieldset>
+    {% endif %}
+    <div class="pair">
+      <label class="field"><span class="field-label">Дата рождения <i>*</i></span>
+        <input name="{{ p }}_birth_date" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" data-mask="date" value="{{ fp.birth_date or '' }}"></label>
+      <label class="field"><span class="field-label">Время <i>*</i></span>
+        <input name="{{ p }}_birth_time" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5" data-mask="time" data-role="time" value="{{ fp.birth_time or '' }}"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="{{ p }}_time_unknown" value="1" data-role="unknown" {% if fp.time_unknown %}checked{% endif %}>
+      <span>Время неизвестно</span></label>
+    <label class="field city-field"><span class="field-label">Место рождения <i>*</i></span>
+      <input name="{{ p }}_place" data-role="place" placeholder="Начните вводить город" value="{{ fp.place or '' }}" role="combobox" aria-autocomplete="list" aria-expanded="false">
+      <ul class="suggest" role="listbox" data-role="suggest" hidden></ul></label>
+    <input type="hidden" name="{{ p }}_lat" data-role="lat" value="{{ fp.lat or '' }}">
+    <input type="hidden" name="{{ p }}_lon" data-role="lon" value="{{ fp.lon or '' }}">
+    <input type="hidden" name="{{ p }}_tz" data-role="tz" value="{{ fp.tz or '' }}">
+  </div>
+</fieldset>
+{% endmacro %}
+
+{% block content %}
+<section class="sheet intro">
+  <h1>Совместимость</h1>
+  <p class="lead">Сравниваем две натальные карты: где вас тянет друг к другу, где будет трение и на что опираться.</p>
+  <nav class="seg kind-switch" aria-label="Тип совместимости">
+    <a class="seg-opt" href="/compat"><span {% if kind == 'love' %}class="is-on"{% endif %}>Отношения</span></a>
+    <a class="seg-opt" href="/compat?kind=business"><span {% if kind == 'business' %}class="is-on"{% endif %}>Дело</span></a>
+  </nav>
+</section>
+<section class="sheet">
+  <form class="order" method="post" action="/compat" autocomplete="off" novalidate>
+    <input type="hidden" name="kind" value="{{ kind }}">
+    {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+    {% if kind == 'business' %}
+      <p class="note">Деловая совместимость: партнёры, сооснователи, руководитель и сотрудник. Подходят любые две карты.</p>
+      <div class="persons">
+        {{ person('m', 'Первый партнёр', saved.all, true) }}
+        {{ person('f', 'Второй партнёр', saved.all, true) }}
+      </div>
+    {% else %}
+      <div class="persons">
+        {{ person('m', 'Он', saved.m, false) }}
+        {{ person('f', 'Она', saved.f, false) }}
+      </div>
+    {% endif %}
+    <button class="btn btn-main" type="submit">Сравнить карты {{ glyph('arrow', 'gl gl-btn') }}</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=3"></script>{% endblock %}

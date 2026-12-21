@@ -142,3 +142,31 @@ def render(chart: dict, label: str = "Натальная карта") -> str:
 
     p.append("</svg>")
     return "".join(p)
+
+
+R_HIS = 182          # двойной круг: кольцо его планет (внутри её кольца)
+
+
+def render_synastry(her: dict, his: dict, aspects: list[dict]) -> str:
+    """Двойной круг совместимости: основа — её карта (знаки, дома, её планеты снаружи),
+    его планеты на внутреннем кольце, хорды — аспекты между его и её точками."""
+    asc = her["angles"][0]["lon"] if her["angles"] else 0.0
+    base = render({**her, "aspects": []}, "Совместимость: двойной круг")
+    p = []
+    p.append(f'<circle class="w-faint" cx="{C}" cy="{C}" r="{R_HIS + 16}"/>')
+    pts = [x for x in his["points"] if x["key"] not in ("south_node",)]
+    shown = _spread([x["lon"] for x in pts])
+    for pt, lon in zip(pts, shown):
+        sx, sy = _xy(pt["lon"], R_INNER, asc)
+        p.append(f'<circle class="w-star his" cx="{sx:.1f}" cy="{sy:.1f}" r="2.6"/>')
+        gx, gy = _xy(lon, R_HIS, asc)
+        p.append(_use(pt["key"], gx, gy, 18, "w-planet his", f'Его {pt["name"]} {pt["sign_in"]} {pt["deg_text"]}'))
+    for a in aspects:
+        if a["type"] == "conj":
+            continue
+        x1, y1 = _xy(a["his_lon"], R_INNER, asc)
+        x2, y2 = _xy(a["her_lon"], R_INNER, asc)
+        p.append(f'<line class="w-asp {a["nature"]}" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}">'
+                 f'<title>Его {escape(a["his_name"])} и её {escape(a["her_name"])}: {escape(a["aspect_name"])}</title></line>')
+    # Римские номера домов прячем: на их месте кольцо его планет.
+    return base.replace("</svg>", "".join(p) + "</svg>").replace('class="w-house"', 'class="w-house" visibility="hidden"')

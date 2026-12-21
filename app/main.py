@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import migrate
 from .web import router
+from .web_compat import router as compat_router
 
 
 
@@ -23,6 +24,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Fatal Astro Map", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 app.include_router(router)
+app.include_router(compat_router)
 
 
 @app.middleware("http")

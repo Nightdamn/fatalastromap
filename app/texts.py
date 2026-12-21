@@ -216,3 +216,11 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
                 sections["empty"].append({"key": h["sign"], "title": f"{h['num']} дом {h['sign_in']} · {house_name(h['num'])}",
                                           "parts": [{"text": body}]})
     return {"sections": sections, "missing": missing}
+
+
+def get(key: str, mode: str = "clean", gender: str | None = None) -> str | None:
+    """Один текст по ключу (для совместимости и других страниц) или None, если не написан."""
+    item = load_all().get(key)
+    if not item or not _pick(item, mode):
+        return None
+    return apply_gender(_pick(item, mode), gender)

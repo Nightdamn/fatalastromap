@@ -43,6 +43,13 @@ def check_content() -> int:
         valid |= {f"{side}.{s}" for s in SIGN_KEYS} | {f"{side}.house{n}" for n in range(1, 13)}
     valid |= {f"retro.{p}" for p in PLANETS[2:]}
     valid |= {f"cusp.house{n}.{s}" for n in range(1, 13) for s in SIGN_KEYS}
+    from .synastry import OVERLAY_PLANETS, SPHERES, SYN_POINTS
+    valid |= {f"syn.{a}.{t}.{b}" for a in SYN_POINTS for b in SYN_POINTS for t in ("conj", "soft", "hard")}
+    valid |= {f"ovl.{g}.{p}.house{n}" for g in "mf" for p in OVERLAY_PLANETS for n in range(1, 13)}
+    valid |= {f"sph.{s}.{lv}" for s in SPHERES for lv in ("high", "mid", "low")}
+    from .synastry import BUSINESS_SPHERES
+    valid |= {f"bus.{a}.{t}.{b}" for i, a in enumerate(SYN_POINTS) for b in SYN_POINTS[i:] for t in ("conj", "soft", "hard")}
+    valid |= {f"bus_sph.{s}.{lv}" for s in BUSINESS_SPHERES for lv in ("high", "mid", "low")}
     for g, planets in texts.PARTNER.items():
         valid |= {f"partner.{g}.{p}.{s}" for p in planets for s in SIGN_KEYS}
     for key, item in items.items():
