@@ -172,6 +172,11 @@ input:disabled { color: #9aa1bf; border-bottom-style: dashed; }
 
 .chart-list { list-style: none; padding: 0; margin: 0 0 20px; }
 .chart-list li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.chart-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chart-row-main { min-width: 0; }
+.chart-row-main a { display: block; font-weight: 500; }
+.btn-small { min-height: 38px; padding: 6px 12px; font-size: 13px; flex: none; }
+.btn.is-armed { background: var(--danger); border-color: var(--danger); color: #fff; }
 .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 32px; }
 .head-row h1 { margin: 0; }
 

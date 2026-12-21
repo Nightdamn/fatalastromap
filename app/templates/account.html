@@ -7,6 +7,7 @@
     <form method="post" action="/logout"><button class="btn btn-line" type="submit">Выйти</button></form>
   </div>
   <p class="muted">{{ user.email }}</p>
+  {% if request.query_params.get('deleted') %}<p class="alert ok" role="status">Карта удалена.</p>{% endif %}
   {% if request.query_params.get('paid') %}<p class="alert ok" role="status">Подписка включена. Демо-режим: деньги не списывались.</p>{% endif %}
   <h2>Подписка</h2>
   {% if subscription %}
@@ -21,8 +22,13 @@
   {% if charts %}
   <ul class="chart-list">
     {% for c in charts %}
-    <li><a href="/c/{{ c.slug }}">{{ c.name or 'Без подписи' }}</a>
-      <span class="muted">{{ c.birth_date[8:10] }}.{{ c.birth_date[5:7] }}.{{ c.birth_date[:4] }}{% if c.birth_time %} {{ c.birth_time }}{% endif %} · {{ c.place }}</span></li>
+    <li class="chart-row">
+      <div class="chart-row-main"><a href="/c/{{ c.slug }}">{{ c.name or 'Без подписи' }}</a>
+        <span class="muted">{{ c.birth_date[8:10] }}.{{ c.birth_date[5:7] }}.{{ c.birth_date[:4] }}{% if c.birth_time %} {{ c.birth_time }}{% endif %} · {{ c.place }}</span></div>
+      <form method="post" action="/c/{{ c.slug }}/delete" data-confirm="Точно удалить?">
+        <button class="btn btn-line btn-danger btn-small" type="submit" aria-label="Удалить карту {{ c.name or 'без подписи' }}">Удалить</button>
+      </form>
+    </li>
     {% endfor %}
   </ul>
   {% else %}
@@ -31,3 +37,4 @@
   <a class="btn btn-main" href="/">Построить карту {{ glyph('arrow', 'gl gl-btn') }}</a>
 </section>
 {% endblock %}
+{% block scripts %}<script src="/static/js/confirm.js?v=1"></script>{% endblock %}

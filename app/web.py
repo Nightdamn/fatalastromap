@@ -207,8 +207,9 @@ def delete_chart(request: Request, slug: str):
     user = accounts.current_user(request)
     if user:
         with tx() as conn:
-            ex(conn, "DELETE FROM charts WHERE slug = ? AND user_id = ?", (slug, user["id"]))
-    return _redirect("/account")
+            deleted = ex(conn, "DELETE FROM charts WHERE slug = ? AND user_id = ?", (slug, user["id"]))
+        return _redirect("/account?deleted=1" if deleted else "/account")
+    return _redirect("/login")
 
 
 @router.post("/mode")

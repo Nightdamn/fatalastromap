@@ -70,3 +70,21 @@ def test_gender_markup():
     assert apply_gender(t, "m") == "Ты готов и сам знаешь"
     assert apply_gender(t, "f") == "Ты готова и сама знаешь"
     assert apply_gender(t, None) == "Ты готов/готова и сам/сама знаешь"
+
+
+def test_delete_chart_only_by_owner():
+    owner = TestClient(app, base_url="http://testserver")
+    owner.post("/register", data={"email": "del-owner@example.com", "password": "password123"})
+    r = owner.post("/chart", data={"birth_date": "02.02.1992", "birth_time": "10:00", "lat": "55.75",
+                                    "lon": "37.62", "tz": "Europe/Moscow", "gender": "m"}, follow_redirects=False)
+    slug = r.headers["location"].split("/")[-1]
+
+    stranger = TestClient(app, base_url="http://testserver")
+    stranger.post("/register", data={"email": "del-stranger@example.com", "password": "password123"})
+    stranger.post(f"/c/{slug}/delete")
+    assert owner.get(f"/c/{slug}").status_code == 200       # чужой удалить не смог
+
+    r = owner.post(f"/c/{slug}/delete", follow_redirects=False)
+    assert r.headers["location"] == "/account?deleted=1"
+    assert owner.get(f"/c/{slug}").status_code == 404
+    assert slug not in owner.get("/account").text

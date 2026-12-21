@@ -1,4 +1,4 @@
-// Страница карты: «Поделиться» и подтверждение удаления без системных окон.
+// Страница карты: «Поделиться». Подтверждение удаления — static/js/confirm.js.
 (function () {
   "use strict";
 
@@ -19,16 +19,4 @@
     });
   }
 
-  // Удаление в два нажатия: первое меняет надпись, второе отправляет форму.
-  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
-    var button = form.querySelector("button");
-    var armed = false;
-    form.addEventListener("submit", function (e) {
-      if (armed) return;
-      e.preventDefault();
-      armed = true;
-      button.textContent = form.dataset.confirm + " Нажмите ещё раз";
-      setTimeout(function () { armed = false; button.textContent = "Удалить карту"; }, 4000);
-    });
-  });
 })();

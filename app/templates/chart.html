@@ -139,10 +139,10 @@
   {% if not user %}<p class="note">Карта сохранена по ссылке. <a href="/register">Зарегистрируйтесь</a>, чтобы она осталась в кабинете.</p>{% endif %}
   <a class="btn btn-line" href="/">Построить ещё одну</a>
   {% if is_owner %}
-  <form method="post" action="/c/{{ row.slug }}/delete" class="inline" data-confirm="Удалить карту? Ссылка перестанет работать.">
+  <form method="post" action="/c/{{ row.slug }}/delete" class="inline" data-confirm="Точно удалить? Ссылка перестанет работать">
     <button class="btn btn-line btn-danger" type="submit">Удалить карту</button>
   </form>
   {% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/chart.js?v=2"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script>{% endblock %}
