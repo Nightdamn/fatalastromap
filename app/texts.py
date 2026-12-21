@@ -110,8 +110,11 @@ def summary(point: dict, house: int | None, seen: dict | None = None) -> str:
 INSTRUMENTAL = {
     "sun": "Солнцем", "moon": "Луной", "mercury": "Меркурием", "venus": "Венерой", "mars": "Марсом",
     "jupiter": "Юпитером", "saturn": "Сатурном", "uranus": "Ураном", "neptune": "Нептуном",
-    "pluto": "Плутоном", "asc": "Асцендентом",
+    "pluto": "Плутоном", "node": "Северным узлом", "lilith": "Лилит", "selena": "Селеной",
+    "chiron": "Хироном", "asc": "Асцендентом", "mc": "Серединой неба",
 }
+# Пары фиктивных точек между собой (узел — Лилит и т. п.) не трактуем: слабые и не у geocult.
+_FICTIVE_PAIR = {"node", "lilith", "selena", "chiron"}
 
 
 def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> dict:
@@ -168,16 +171,6 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
         posts[p["key"]] = post
         sections["planets"].append(post)
 
-    for asp in chart["aspects"]:          # уже по порядку geocult: от Солнца дальше
-        first, second = sorted((asp["a"], asp["b"]), key=lambda k: _ORDER.get(k, 999))
-        if first not in posts or second not in INSTRUMENTAL:
-            continue
-        body = text_of(aspect_key(first, asp["aspect"], second))
-        if body:
-            orb = asp["orb_text"].replace(".", ",")
-            posts[first]["parts"].append({
-                "label": f"{asp['aspect_name'].capitalize()} с {INSTRUMENTAL[second]} · орбис {orb}",
-                "text": body, "nature": asp["nature"]})
     # Хирон, Лилит, Селена, Северный и Южный узлы — каждый отдельным разделом, порядок как на geocult.
     # У узлов вместо обычных текстов знака и дома — подробные node_north / node_south и эзотерическая справка.
     by_key = {x["key"]: x for x in chart["points"]}
@@ -199,8 +192,23 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
             if house_text:
                 parts.append({"label": f"{house} дом · {house_name(house)}", "text": house_text})
         title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
-        sections["karmic"].append({"key": key, "section": p["name"], "title": title,
-                                   "summary": summary(p, house, seen), "parts": parts})
+        post = {"key": key, "section": p["name"], "title": title,
+                "summary": summary(p, house, seen), "parts": parts}
+        if key != "south_node":
+            posts[key] = post
+        sections["karmic"].append(post)
+
+    # Аспекты — в пост более личной точки (раньше в порядке POINTS): планеты, затем Хирон, Лилит, Селена, узел.
+    for asp in chart["aspects"]:          # уже по порядку geocult: от Солнца дальше
+        first, second = sorted((asp["a"], asp["b"]), key=lambda k: _ORDER.get(k, 999))
+        if first not in posts or second not in INSTRUMENTAL or {first, second} <= _FICTIVE_PAIR:
+            continue
+        body = text_of(aspect_key(first, asp["aspect"], second))
+        if body:
+            orb = asp["orb_text"].replace(".", ",")
+            posts[first]["parts"].append({
+                "label": f"{asp['aspect_name'].capitalize()} с {INSTRUMENTAL[second]} · орбис {orb}",
+                "text": body, "nature": asp["nature"]})
 
     # Общий вывод по оси узлов — отдельным разделом после Северного и Южного узла.
     north, south = by_key["node"], by_key["south_node"]

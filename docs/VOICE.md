@@ -84,14 +84,16 @@
 
 ## Формат файлов
 
-Файлы лежат в `content/interpretations/`, по одному на группу: `<планета>_signs.yaml`, `<планета>_houses.yaml`, `asc_signs.yaml`, `aspects_<первая планета>.yaml` (высшие планеты вместе — `aspects_outer.yaml`), `chiron.yaml`, `lilith.yaml`, `selena.yaml` (знак и дом), `mc.yaml`, `nodes.yaml` (ось: `node.<знак Сев. узла>`, `node.house<N>`), `nodes_detail.yaml` (`node_north.*`, `node_south.*`), `retro.yaml` (`retro.<планета>`), `cusps.yaml` (пустые дома: `cusp.house<N>.<знак>`), `partner.yaml`.
+Файлы лежат в `content/interpretations/`, по одному на группу: `<планета>_signs.yaml`, `<планета>_houses.yaml`, `asc_signs.yaml`, `aspects_<первая планета>.yaml` (высшие планеты вместе — `aspects_outer.yaml`), `aspects_mc.yaml` (к Середине неба), `aspects_node.yaml`, `aspects_lilith.yaml`, `aspects_selena.yaml`, `aspects_chiron.yaml` (планеты к фиктивным точкам), `aspects_angles_karmic.yaml` (узел, Лилит, Селена, Хирон к Асценденту; Селена к MC), `chiron.yaml`, `lilith.yaml`, `selena.yaml` (знак и дом), `mc.yaml`, `nodes.yaml` (ось: `node.<знак Сев. узла>`, `node.house<N>`), `nodes_detail.yaml` (`node_north.*`, `node_south.*`), `retro.yaml` (`retro.<планета>`), `cusps.yaml` (пустые дома: `cusp.house<N>.<знак>`), `partner.yaml`.
 
 | Что | Ключ | Пример |
 |---|---|---|
 | Планета в знаке | `<планета>.<знак>` | `venus.leo` |
 | Планета в доме | `<планета>.house<N>` | `mars.house7` |
 | Асцендент | `asc.<знак>` | `asc.virgo` |
-| Аспект | `aspect.<a>.<аспект>.<b>`, где `a` стоит раньше `b` в порядке sun, moon, mercury, venus, mars, jupiter, saturn, uranus, neptune, pluto, asc | `aspect.moon.square.saturn` |
+| Аспект | `aspect.<a>.<аспект>.<b>`, где `a` стоит раньше `b` в порядке sun, moon, mercury, venus, mars, jupiter, saturn, uranus, neptune, pluto, node, lilith, selena, chiron, asc, mc | `aspect.moon.square.saturn`, `aspect.venus.trine.lilith` |
+
+Аспекты фиктивных точек между собой (узел — Лилит и т. п.) не трактуем. Аспект выводится в посте более личной точки из пары: планета, затем Хирон, Лилит, Селена, узел.
 
 Ключи планет: sun, moon, mercury, venus, mars, jupiter, saturn, uranus, neptune, pluto. Ключи знаков: aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces. Ключи аспектов: conjunction, sextile, square, trine, opposition.
 
