@@ -162,41 +162,29 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
             posts[first]["parts"].append({
                 "label": f"{asp['aspect_name'].capitalize()} с {INSTRUMENTAL[second]} · орбис {orb}",
                 "text": body, "nature": asp["nature"]})
-    # Узлы, Лилит, Селена, Хирон: знак + дом. Для узлов — одна ось (Южный всегда напротив Северного).
+    # Хирон, Лилит, Селена, Северный и Южный узлы — каждый отдельным разделом, порядок как на geocult.
+    # У узлов вместо обычных текстов знака и дома — подробные node_north / node_south и эзотерическая справка.
     by_key = {x["key"]: x for x in chart["points"]}
     for key in KARMIC:
         p = by_key[key]
         house = p.get("house") if chart["time_known"] else None
         parts = []
-        sign_text = text_of(f"{key}.{p['sign']}")
-        if sign_text:
-            parts.append({"text": sign_text})
-        if house:
-            house_text = text_of(f"{key}.house{house}")
-            if house_text:
-                label = (f"{house} и {(house + 5) % 12 + 1} дом · {house_name(house)} и {house_name((house + 5) % 12 + 1)}"
-                         if key == "node" else f"{house} дом · {house_name(house)}")
-                parts.append({"label": label, "text": house_text})
-        if key == "node":
-            south = by_key["south_node"]
-            # Подробно о каждом узле: знак + дом в одном блоке.
-            for side, pt, label in (("north", p, "Северный узел — куда расти"),
-                                    ("south", south, "Южный узел — на что ты опираешься")):
-                h = pt.get("house") if chart["time_known"] else None
-                bodies = [text_of(f"node_{side}.{pt['sign']}")]
-                if h:
-                    bodies.append(text_of(f"node_{side}.house{h}"))
-                bodies = [b for b in bodies if b]
-                if bodies:
-                    where = f"{pt['sign_in']}" + (f", {h} дом" if h else "")
-                    parts.append({"label": f"{label} · {where}", "lead": meta()["nodes_esoteric"][side],
-                                  "text": "\n\n".join(bodies)})
-            title = f"Северный узел {p['sign_in']}, Южный {south['sign_in']}"
-            if house:
-                title += f", {house} и {(house + 5) % 12 + 1} дом"
+        if key in ("node", "south_node"):
+            side = "north" if key == "node" else "south"
+            prefix = f"node_{side}"
+            lead = meta()["nodes_esoteric"][side]
         else:
-            title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
-        sections["karmic"].append({"key": key, "title": title, "summary": summary(p, house), "parts": parts})
+            prefix, lead = key, None
+        sign_text = text_of(f"{prefix}.{p['sign']}")
+        if sign_text:
+            parts.append({"text": sign_text, "lead": lead})
+        if house:
+            house_text = text_of(f"{prefix}.house{house}")
+            if house_text:
+                parts.append({"label": f"{house} дом · {house_name(house)}", "text": house_text})
+        title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
+        sections["karmic"].append({"key": key, "section": p["name"], "title": title,
+                                   "summary": summary(p, house), "parts": parts})
 
     # Пустые дома: без планет — трактовка по знаку на куспиде.
     if chart["time_known"]:
