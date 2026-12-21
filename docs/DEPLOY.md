@@ -28,6 +28,7 @@ ssh root@195.208.60.51 "cd /opt/fatalastromap && bash deploy/deploy.sh"
 ```bash
 useradd --system --home /opt/fatalastromap --shell /usr/sbin/nologin fatalastromap
 git clone https://github.com/Nightdamn/fatalastromap.git /opt/fatalastromap
+git config --global --add safe.directory /opt/fatalastromap   # репо принадлежит fatalastromap, деплой идёт от root
 cd /opt/fatalastromap
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # pysweph собирается из исходников
 cp .env.example .env && mkdir -p data
