@@ -1,6 +1,6 @@
 # Fatal Astro Map
 
-Натальная карта без сюсюканья: [fatalastromap.online](https://fatalastromap.online).
+Натальная карта с честными трактовками: [fatalastromap.online](https://fatalastromap.online).
 
 Человек вводит дату, время и место рождения и получает:
 
