@@ -52,7 +52,7 @@
     <h3 class="overlay-title">{{ title }}</h3>
     {% for x in gained[group] %}
     <article class="entry">
-      <p class="entry-part"><span class="asp-mark {{ 'soft' if group == 'soft' else 'hard' }}"></span>{{ x.a_name }}, {{ x.aspect_name }}, {{ x.b_name }} · орбис {{ x.orb_text }}</p>
+      <p class="entry-part"><span class="asp-mark {{ 'soft' if group == 'soft' else 'hard' }}"></span>{{ x.a_name }}, {{ x.aspect_name }}, {{ x.b_name }} · орбис {{ x.orb_text|replace('.', ',') }}</p>
       {% if x.text %}{% for para in x.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}{% endif %}
     </article>
     {% endfor %}
