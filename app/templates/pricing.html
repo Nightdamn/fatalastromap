@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Подписка — Fatal Astro Map{% endblock %}
+{% block content %}
+<section class="hero small">
+  <h1>Подписка</h1>
+  <p class="lead">Карта и трактовки — бесплатно. Подписка открывает амулеты подробнее.</p>
+  {% if demo %}<p class="muted small">Сейчас демо-режим: кнопка включает подписку на 30 дней, деньги не списываются.</p>{% endif %}
+</section>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<div class="tiers">
+  {% for t in TIERS %}
+  <article class="card tier {% if t.tier == tier %}current{% endif %}">
+    <h2>{{ t.name }}</h2>
+    <p class="price">{% if t.price %}{{ t.price }} ₽ <span class="muted small">/ месяц</span>{% else %}0 ₽{% endif %}</p>
+    <ul>{% for f in t.features %}<li>{{ f }}</li>{% endfor %}</ul>
+    {% if t.tier == 0 %}
+      {% if tier == 0 %}<p class="muted small">Ваш уровень сейчас</p>{% endif %}
+    {% elif not user %}
+      <a class="btn primary wide" href="/register">Зарегистрироваться</a>
+    {% else %}
+      <form method="post" action="/pay/{{ t.tier }}">
+        <button class="btn {% if t.tier == tier %}ghost{% else %}primary{% endif %} wide" type="submit">
+          {% if t.tier == tier %}Продлить на 30 дней{% else %}Оформить{% endif %}</button>
+      </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

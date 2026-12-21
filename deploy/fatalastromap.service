@@ -1,0 +1,21 @@
+[Unit]
+Description=Fatal Astro Map (FastAPI)
+After=network.target
+
+[Service]
+User=fatalastromap
+Group=fatalastromap
+WorkingDirectory=/opt/fatalastromap
+Environment=PORT=8092
+EnvironmentFile=/opt/fatalastromap/.env
+ExecStart=/opt/fatalastromap/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port ${PORT} --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/fatalastromap/data
+
+[Install]
+WantedBy=multi-user.target

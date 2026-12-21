@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Регистрация' if kind == 'register' else 'Вход' }} — Fatal Astro Map{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" action="/{{ kind }}">
+  <h1>{{ 'Регистрация' if kind == 'register' else 'Вход' }}</h1>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <label class="field"><span>Email <i>*</i></span>
+    <input name="email" type="email" autocomplete="email" value="{{ email }}" required></label>
+  <label class="field"><span>Пароль <i>*</i></span>
+    <input name="password" type="password" autocomplete="{{ 'new-password' if kind == 'register' else 'current-password' }}" minlength="8" required></label>
+  <button class="btn primary wide" type="submit">{{ 'Зарегистрироваться' if kind == 'register' else 'Войти' }}</button>
+  {% if kind == 'register' %}
+    <p class="muted small">Уже есть аккаунт? <a href="/login">Войти</a></p>
+  {% else %}
+    <p class="muted small">Нет аккаунта? <a href="/register">Зарегистрироваться</a>. Забыли пароль — напишите нам, восстановим вручную.</p>
+  {% endif %}
+</form>
+{% endblock %}

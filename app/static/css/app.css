@@ -1,0 +1,155 @@
+/* Fatal Astro Map — базовые стили. Визуальный стиль будет переработан на этапе дизайна
+   (docs/ROADMAP.md, этап 2); здесь только аккуратная основа и переменные. */
+:root {
+  --bg: #15121b;
+  --bg-2: #1d1925;
+  --line: #3a3346;
+  --text: #efe6d8;
+  --muted: #a89e92;
+  --accent: #e2553b;     /* «фатальный» красный */
+  --gold: #d9b46c;
+  --soft: #6fa8a0;       /* гармоничные аспекты */
+  --hard: #e2553b;       /* напряжённые аспекты */
+  --radius: 12px;
+  --serif: "PT Serif", Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --symbols: "Segoe UI Symbol", "Noto Sans Symbols", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 var(--sans); }
+a { color: var(--gold); }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 700; line-height: 1.2; margin: 0 0 .5em; }
+h1 { font-size: clamp(28px, 5vw, 44px); }
+h2 { font-size: 24px; }
+h3 { font-size: 20px; }
+h4 { font-size: 18px; }
+p { margin: 0 0 .8em; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
+  font-family: var(--serif); font-size: 19px; font-weight: 700; }
+.top nav { display: flex; gap: 18px; }
+.top nav a { color: var(--text); text-decoration: none; }
+.top nav a:hover { color: var(--gold); }
+
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+.foot { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; color: var(--muted); font-size: 13px;
+  border-top: 1px solid var(--line); }
+
+.hero { padding: 24px 0 8px; }
+.hero.small { padding-top: 8px; }
+.lead { font-size: 18px; color: var(--muted); max-width: 60ch; }
+.lead.small { font-size: 16px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; margin: 0 0 16px; }
+.card.narrow { max-width: 420px; margin: 24px auto; }
+.split { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+/* формы */
+.field { display: block; margin: 0 0 14px; }
+.field > span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.field i { color: var(--accent); font-style: normal; }
+input[type=text], input:not([type]), input[type=email], input[type=password] {
+  width: 100%; padding: 10px 12px; font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; }
+input:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: transparent; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin: -4px 0 14px; font-size: 14px; color: var(--muted); }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.coords { margin: 0 0 16px; }
+.coords summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.hint { font-size: 13px; color: var(--muted); }
+.city-field { position: relative; }
+.suggest { position: absolute; z-index: 5; left: 0; right: 0; margin: 4px 0 0; padding: 4px 0; list-style: none;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; max-height: 280px; overflow: auto; }
+.suggest li { padding: 8px 12px; cursor: pointer; }
+.suggest li:hover, .suggest li.active { background: var(--bg-2); color: var(--gold); }
+
+.btn { display: inline-block; padding: 11px 18px; font: inherit; font-weight: 600; text-align: center;
+  text-decoration: none; color: var(--text); background: transparent; border: 1px solid var(--line);
+  border-radius: 8px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost:hover { border-color: var(--gold); color: var(--gold); }
+.btn.small { padding: 6px 12px; font-size: 14px; }
+.btn.wide { width: 100%; }
+.btn.danger:hover { border-color: var(--accent); color: var(--accent); }
+.inline { display: inline; }
+
+.alert { padding: 12px 14px; border-radius: 8px; margin: 0 0 16px; border: 1px solid var(--accent);
+  color: #ffd9d0; background: rgba(226, 85, 59, .12); }
+.alert.soft { border-color: var(--line); color: var(--muted); background: var(--bg-2); }
+.alert.ok { border-color: var(--soft); color: #d4f0ea; background: rgba(111, 168, 160, .12); }
+
+/* страница карты */
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.mode-toggle { display: flex; align-items: center; gap: 10px; }
+.mode-label { font-size: 14px; color: var(--muted); }
+.wheel-wrap { margin: 8px auto 24px; max-width: 640px; }
+.glyph { font-family: var(--symbols); }
+.table-scroll { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.data th, table.data td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.data th { color: var(--muted); font-weight: 500; font-size: 13px; }
+tr.asp-hard td:nth-child(2) { color: var(--hard); }
+tr.asp-soft td:nth-child(2) { color: var(--soft); }
+.houses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; font-size: 15px; }
+.interp h3 { margin-top: 28px; color: var(--gold); }
+.card.text p:last-child { margin-bottom: 0; }
+.amulet .reasons { margin: 0 0 12px; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.amulet-props { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 12px 0 0; }
+.amulet-props dt { color: var(--muted); font-size: 14px; }
+.amulet-props dd { margin: 0; }
+.locked { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding-top: 12px;
+  border-top: 1px dashed var(--line); color: var(--muted); font-size: 14px; }
+.chart-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 24px; }
+.chart-actions p { width: 100%; }
+.chart-list { list-style: none; padding: 0; margin: 0 0 16px; }
+.chart-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+
+/* тарифы */
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.tier { display: flex; flex-direction: column; margin: 0; }
+.tier ul { padding-left: 18px; flex: 1; font-size: 15px; }
+.tier.current { border-color: var(--gold); }
+.price { font-family: var(--serif); font-size: 26px; margin: 0 0 8px; }
+
+/* круг карты (SVG из app/chart_svg.py) */
+.chart-wheel { width: 100%; height: auto; display: block; }
+.chart-wheel .ring-out, .chart-wheel .ring-sign, .chart-wheel .ring-inner { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.chart-wheel .ring-out { fill: var(--bg-2); }
+.chart-wheel .ring-sign { fill: var(--bg); }
+.chart-wheel .sign-line { stroke: var(--line); }
+.chart-wheel text { font-family: var(--symbols); text-anchor: middle; dominant-baseline: central; fill: var(--text); }
+.chart-wheel .sign-glyph { font-size: 22px; }
+.chart-wheel .el-fire { fill: #e98a5c; }
+.chart-wheel .el-earth { fill: #b9c27a; }
+.chart-wheel .el-air { fill: #a9c8e8; }
+.chart-wheel .el-water { fill: #7fb6c9; }
+.chart-wheel .cusp { stroke: var(--line); stroke-width: 1; }
+.chart-wheel .cusp.axis { stroke: var(--gold); stroke-width: 1.6; }
+.chart-wheel .house-num { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+.chart-wheel .angle-label { font-family: var(--sans); font-size: 12px; font-weight: 700; fill: var(--gold); }
+.chart-wheel .planet-glyph { font-size: 22px; }
+.chart-wheel .planet-glyph .retro { font-family: var(--sans); font-size: 10px; fill: var(--accent); }
+.chart-wheel .planet-deg { font-family: var(--sans); font-size: 10px; fill: var(--muted); }
+.chart-wheel .planet-tick { stroke: var(--text); stroke-width: 1; }
+.chart-wheel .aspect { stroke-width: 1.1; opacity: .85; }
+.chart-wheel .aspect.soft { stroke: var(--soft); }
+.chart-wheel .aspect.hard { stroke: var(--hard); }
+.chart-wheel .aspect.neutral { stroke: var(--gold); }
+
+@media (max-width: 560px) {
+  .row { grid-template-columns: 1fr; }
+  .top { padding: 12px 14px; }
+  .top nav { gap: 12px; }
+  .logo span { font-size: 17px; }
+  .card { padding: 16px; }
+  .amulet-props { grid-template-columns: 1fr; gap: 2px; }
+  .amulet-props dd { margin-bottom: 8px; }
+}

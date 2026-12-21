@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Кабинет — Fatal Astro Map{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="split">
+    <div>
+      <h1>Кабинет</h1>
+      <p class="muted">{{ user.email }}</p>
+    </div>
+    <form method="post" action="/logout"><button class="btn ghost small" type="submit">Выйти</button></form>
+  </div>
+  {% if request.query_params.get('paid') %}<div class="alert ok">Подписка включена. Демо-режим: деньги не списывались.</div>{% endif %}
+  <h2>Подписка</h2>
+  {% if subscription %}
+    <p>«{{ TIERS[subscription.tier].name }}» до {{ subscription.expires_at[8:10] }}.{{ subscription.expires_at[5:7] }}.{{ subscription.expires_at[:4] }}</p>
+  {% else %}
+    <p>Бесплатный уровень. <a href="/pricing">Что даёт подписка</a></p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Мои карты</h2>
+  {% if charts %}
+  <ul class="chart-list">
+    {% for c in charts %}
+    <li><a href="/c/{{ c.slug }}">{{ c.name or 'Без подписи' }}</a>
+      <span class="muted">{{ c.birth_date[8:10] }}.{{ c.birth_date[5:7] }}.{{ c.birth_date[:4] }}{% if c.birth_time %} {{ c.birth_time }}{% endif %} · {{ c.place }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p class="muted">Пока пусто.</p>
+  {% endif %}
+  <a class="btn primary wide" href="/">Построить карту</a>
+</section>
+{% endblock %}

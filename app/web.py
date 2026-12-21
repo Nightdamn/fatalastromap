@@ -1,0 +1,254 @@
+"""Страницы и формы сайта."""
+from __future__ import annotations
+
+import re
+import secrets
+from datetime import date, datetime, time
+from pathlib import Path
+from urllib.parse import urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from . import accounts, amulets, billing, chart_svg, geo, texts
+from .astro.calc import Birth, natal_chart
+from .config import settings
+from .db import ex, q, q1, tx
+
+router = APIRouter()
+templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+templates.env.globals["TIERS"] = billing.TIERS
+
+MODE_COOKIE = "fam_mode"
+GUEST_COOKIE = "fam_guest"        # карты, построенные до входа: привяжем к аккаунту при входе
+DATE_RE = re.compile(r"^\s*(\d{1,2})[.\-/ ](\d{1,2})[.\-/ ](\d{4})\s*$")
+TIME_RE = re.compile(r"^\s*(\d{1,2})[:.](\d{2})\s*$")
+
+
+def _mode(request: Request) -> str:
+    return "raw" if request.cookies.get(MODE_COOKIE) == "raw" else "clean"
+
+
+def page(request: Request, name: str, status: int = 200, **ctx) -> HTMLResponse:
+    user = accounts.current_user(request)
+    ctx.update(user=user, mode=_mode(request),
+               tier=billing.user_tier(user["id"]) if user else 0)
+    return templates.TemplateResponse(request, name, ctx, status_code=status)
+
+
+def _redirect(url: str) -> RedirectResponse:
+    return RedirectResponse(url, status_code=303)
+
+
+def _safe_back(request: Request, fallback: str = "/") -> str:
+    """Куда вернуться после действия: только путь на нашем же сайте."""
+    ref = request.headers.get("referer") or ""
+    path = urlparse(ref).path
+    return path if path.startswith("/") and not path.startswith("//") else fallback
+
+
+def _attach_guest_charts(request: Request, user_id: int) -> None:
+    slugs = [s for s in (request.cookies.get(GUEST_COOKIE) or "").split(",") if s][:50]
+    if slugs:
+        with tx() as conn:
+            conn.executemany("UPDATE charts SET user_id = ? WHERE slug = ? AND user_id IS NULL",
+                             [(user_id, s) for s in slugs])
+
+
+# ---------- главная и построение карты ----------
+
+@router.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    user = accounts.current_user(request)
+    charts = []
+    if user:
+        with tx() as conn:
+            charts = q(conn, "SELECT slug, name, birth_date, place FROM charts WHERE user_id = ? "
+                             "ORDER BY id DESC LIMIT 20", (user["id"],))
+    return page(request, "index.html", charts=charts, form={}, error=None)
+
+
+@router.get("/api/cities")
+def api_cities(q: str = ""):
+    return JSONResponse([{k: r[k] for k in ("id", "label", "lat", "lon", "tz")}
+                         for r in geo.search_cities(q)])
+
+
+@router.get("/api/health")
+def health():
+    return {"ok": True}
+
+
+def _parse_birth(form: dict) -> tuple[Birth, str | None]:
+    m = DATE_RE.match(form["birth_date"])
+    if not m:
+        raise ValueError("Дата рождения — в формате ДД.ММ.ГГГГ")
+    try:
+        day = date(int(m[3]), int(m[2]), int(m[1]))
+    except ValueError:
+        raise ValueError("Такой даты не бывает — проверьте день и месяц")
+    if not (1800 <= day.year <= date.today().year):
+        raise ValueError("Год рождения — от 1800 до текущего")
+    clock = None
+    if not form["time_unknown"]:
+        t = TIME_RE.match(form["birth_time"])
+        if not t or int(t[1]) > 23 or int(t[2]) > 59:
+            raise ValueError("Время рождения — в формате ЧЧ:ММ, или отметьте «время неизвестно»")
+        clock = time(int(t[1]), int(t[2]))
+    try:
+        lat, lon = float(form["lat"].replace(",", ".")), float(form["lon"].replace(",", "."))
+    except ValueError:
+        raise ValueError("Выберите город из подсказок или введите координаты")
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError("Широта — от −90 до 90, долгота — от −180 до 180")
+    tz = form["tz"] or geo.tz_for(lat, lon)
+    try:
+        ZoneInfo(tz or "")
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Не удалось определить часовой пояс по координатам")
+    return Birth(day, clock, lat, lon, tz), (clock.strftime("%H:%M") if clock else None)
+
+
+@router.post("/chart")
+def create_chart(request: Request, name: str = Form(""), birth_date: str = Form(""),
+                 birth_time: str = Form(""), time_unknown: str = Form(""), place: str = Form(""),
+                 lat: str = Form(""), lon: str = Form(""), tz: str = Form("")):
+    form = dict(name=name.strip()[:80], birth_date=birth_date, birth_time=birth_time,
+                time_unknown=bool(time_unknown), place=place.strip()[:200], lat=lat, lon=lon, tz=tz)
+    try:
+        birth, time_str = _parse_birth(form)
+    except ValueError as e:
+        return page(request, "index.html", status=422, charts=[], form=form, error=str(e))
+    user = accounts.current_user(request)
+    slug = secrets.token_urlsafe(8)
+    with tx() as conn:
+        ex(conn, """INSERT INTO charts (slug, user_id, name, birth_date, birth_time, place, lat, lon, tz)
+                    VALUES (?,?,?,?,?,?,?,?,?)""",
+           (slug, user["id"] if user else None, form["name"], birth.day.isoformat(), time_str,
+            form["place"], birth.lat, birth.lon, birth.tz))
+    resp = _redirect(f"/c/{slug}")
+    if not user:
+        guest = [s for s in (request.cookies.get(GUEST_COOKIE) or "").split(",") if s][-19:]
+        resp.set_cookie(GUEST_COOKIE, ",".join(guest + [slug]), max_age=30 * 86400,
+                        httponly=True, samesite="lax", secure=settings.cookie_secure)
+    return resp
+
+
+def _load_chart(slug: str) -> dict | None:
+    with tx() as conn:
+        return q1(conn, "SELECT * FROM charts WHERE slug = ?", (slug,))
+
+
+@router.get("/c/{slug}", response_class=HTMLResponse)
+def show_chart(request: Request, slug: str):
+    row = _load_chart(slug)
+    if not row:
+        return page(request, "not_found.html", status=404)
+    clock = datetime.strptime(row["birth_time"], "%H:%M").time() if row["birth_time"] else None
+    birth = Birth(date.fromisoformat(row["birth_date"]), clock, row["lat"], row["lon"], row["tz"])
+    chart = natal_chart(birth)
+    user = accounts.current_user(request)
+    tier = billing.user_tier(user["id"]) if user else 0
+    mode = _mode(request)
+    return page(request, "chart.html", row=row, chart=chart, svg=chart_svg.render(chart),
+                interp=texts.for_chart(chart, mode), amulets=amulets.recommend(chart, tier, mode),
+                is_owner=bool(user and row["user_id"] == user["id"]))
+
+
+@router.post("/c/{slug}/delete")
+def delete_chart(request: Request, slug: str):
+    user = accounts.current_user(request)
+    if user:
+        with tx() as conn:
+            ex(conn, "DELETE FROM charts WHERE slug = ? AND user_id = ?", (slug, user["id"]))
+    return _redirect("/account")
+
+
+@router.post("/mode")
+def set_mode(request: Request, mode: str = Form("clean"), adult: str = Form("")):
+    resp = _redirect(_safe_back(request))
+    if mode == "raw" and adult:
+        resp.set_cookie(MODE_COOKIE, "raw", max_age=365 * 86400, samesite="lax",
+                        secure=settings.cookie_secure)
+    else:
+        resp.delete_cookie(MODE_COOKIE)
+    return resp
+
+
+# ---------- аккаунт ----------
+
+@router.get("/register", response_class=HTMLResponse)
+def register_form(request: Request):
+    return page(request, "auth.html", kind="register", error=None, email="")
+
+
+@router.post("/register")
+def register(request: Request, email: str = Form(""), password: str = Form("")):
+    try:
+        user_id = accounts.register(email, password)
+    except accounts.AuthError as e:
+        return page(request, "auth.html", status=422, kind="register", error=str(e), email=email)
+    _attach_guest_charts(request, user_id)
+    resp = _redirect("/account")
+    accounts.start_session(resp, user_id)
+    resp.delete_cookie(GUEST_COOKIE)
+    return resp
+
+
+@router.get("/login", response_class=HTMLResponse)
+def login_form(request: Request):
+    return page(request, "auth.html", kind="login", error=None, email="")
+
+
+@router.post("/login")
+def login(request: Request, email: str = Form(""), password: str = Form("")):
+    ip = request.client.host if request.client else "?"
+    try:
+        user_id = accounts.authenticate(email, password, ip)
+    except accounts.AuthError as e:
+        return page(request, "auth.html", status=422, kind="login", error=str(e), email=email)
+    _attach_guest_charts(request, user_id)
+    resp = _redirect("/account")
+    accounts.start_session(resp, user_id)
+    resp.delete_cookie(GUEST_COOKIE)
+    return resp
+
+
+@router.post("/logout")
+def logout(request: Request):
+    resp = _redirect("/")
+    accounts.end_session(request, resp)
+    return resp
+
+
+@router.get("/account", response_class=HTMLResponse)
+def account(request: Request):
+    user = accounts.current_user(request)
+    if not user:
+        return _redirect("/login")
+    with tx() as conn:
+        charts = q(conn, "SELECT slug, name, birth_date, birth_time, place FROM charts "
+                         "WHERE user_id = ? ORDER BY id DESC", (user["id"],))
+    return page(request, "account.html", charts=charts,
+                subscription=billing.active_subscription(user["id"]))
+
+
+# ---------- подписка ----------
+
+@router.get("/pricing", response_class=HTMLResponse)
+def pricing(request: Request):
+    return page(request, "pricing.html", demo=settings.payments_demo, error=None)
+
+
+@router.post("/pay/{tier}")
+def pay(request: Request, tier: int):
+    user = accounts.current_user(request)
+    if not user:
+        return _redirect("/register")
+    try:
+        billing.pay(user["id"], tier)
+    except billing.BillingError as e:
+        return page(request, "pricing.html", status=422, demo=settings.payments_demo, error=str(e))
+    return _redirect("/account?paid=1")

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ row.name or 'Натальная карта' }} — Fatal Astro Map{% endblock %}
+{% block content %}
+<section class="chart-head">
+  <div>
+    <h1>{{ row.name or 'Натальная карта' }}</h1>
+    <p class="muted">
+      {{ row.birth_date[8:10] }}.{{ row.birth_date[5:7] }}.{{ row.birth_date[:4] }}
+      {% if row.birth_time %}, {{ row.birth_time }}{% else %}, время неизвестно{% endif %}
+      · {{ row.place or ('%.4f, %.4f' % (row.lat, row.lon)) }} · {{ row.tz }}
+    </p>
+  </div>
+  <form method="post" action="/mode" class="mode-toggle">
+    {% if mode == 'raw' %}
+      <input type="hidden" name="mode" value="clean">
+      <span class="mode-label">Без цензуры</span>
+      <button class="btn small" type="submit">Вернуть приличия</button>
+    {% else %}
+      <input type="hidden" name="mode" value="raw">
+      <input type="hidden" name="adult" value="1">
+      <span class="mode-label">Прилично</span>
+      <button class="btn small ghost" type="submit" title="Тексты с матом. Нажимая, вы подтверждаете, что вам есть 18">Без цензуры · 18+</button>
+    {% endif %}
+  </form>
+</section>
+
+{% if not chart.time_known %}
+<div class="alert soft">Время рождения неизвестно: карта посчитана на полдень. Дома и асцендент не показываем, положение Луны может отличаться на несколько градусов.</div>
+{% endif %}
+
+<section class="wheel-wrap">{{ svg | safe }}</section>
+
+<section class="card">
+  <h2>Планеты</h2>
+  <div class="table-scroll">
+  <table class="data">
+    <thead><tr><th>Точка</th><th>Знак</th><th>Градус</th>{% if chart.time_known %}<th>Дом</th>{% endif %}<th>Состояние</th></tr></thead>
+    <tbody>
+    {% for p in chart.points %}
+      <tr>
+        <td><span class="glyph">{{ p.glyph }}&#xFE0E;</span> {{ p.name }}{% if p.retro %} <abbr title="ретроградное движение">R</abbr>{% endif %}</td>
+        <td><span class="glyph">{{ p.sign_glyph }}</span> {{ p.sign_name }}</td>
+        <td>{{ p.deg_text }}</td>
+        {% if chart.time_known %}<td>{{ p.house }}</td>{% endif %}
+        <td class="muted">{% if p.dignity == 'rulership' %}в обители{% elif p.dignity == 'exaltation' %}в экзальтации{% elif p.dignity == 'detriment' %}в изгнании{% elif p.dignity == 'fall' %}в падении{% endif %}</td>
+      </tr>
+    {% endfor %}
+    {% for a in chart.angles %}
+      <tr><td><b>{{ a.glyph }}</b> {{ a.name }}</td><td><span class="glyph">{{ a.sign_glyph }}</span> {{ a.sign_name }}</td><td>{{ a.deg_text }}</td><td></td><td></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{% if chart.time_known %}
+<section class="card">
+  <h2>Дома</h2>
+  <p class="muted small">Система домов: {{ 'Плацидус' if chart.house_system == 'placidus' else 'Порфирий (за полярным кругом Плацидус не строится)' }}</p>
+  <div class="houses-grid">
+    {% for h in chart.houses %}
+      <div><b>{{ h.num }}</b> <span class="glyph">{{ h.sign_glyph }}</span> {{ h.sign_name }} {{ h.deg_text }}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Аспекты</h2>
+  <div class="table-scroll">
+  <table class="data">
+    <thead><tr><th>Точки</th><th>Аспект</th><th>Орбис</th></tr></thead>
+    <tbody>
+    {% for a in chart.aspects %}
+      <tr class="asp-{{ a.nature }}"><td>{{ a.a_name }} — {{ a.b_name }}</td><td><span class="glyph">{{ a.glyph }}</span> {{ a.aspect_name }}</td><td>{{ a.orb_text }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="interp">
+  <h2>Что это всё значит</h2>
+  {% set titles = {'angles': 'Как тебя видят', 'signs': 'Планеты в знаках', 'houses': 'Планеты в домах', 'aspects': 'Аспекты'} %}
+  {% for key in ['angles', 'signs', 'houses', 'aspects'] %}
+    {% if interp.sections[key] %}
+      <h3>{{ titles[key] }}</h3>
+      {% for t in interp.sections[key] %}
+        <article class="card text">
+          <h4>{{ t.title }}</h4>
+          {% for para in t.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}
+        </article>
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+  {% if interp.missing %}
+    <p class="muted small">Ещё {{ interp.missing }} трактовок для этой карты пишутся. Заглядывайте позже.</p>
+  {% endif %}
+</section>
+
+<section class="amulets">
+  <h2>Амулеты</h2>
+  <p class="lead small">Где в карте тонко — и чем это подпереть.</p>
+  {% if not amulets %}
+    <div class="card"><p>Ни одной планеты в изгнании и ни одного жёсткого аспекта между личными планетами. Подозрительно гармонично. Амулеты не нужны — разве что для красоты.</p></div>
+  {% endif %}
+  {% for r in amulets %}
+  <article class="card amulet">
+    <h3><span class="glyph">{{ r.glyph }}&#xFE0E;</span> {{ r.planet_name }}</h3>
+    <ul class="reasons">{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% if r.text %}{% for para in r.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}{% endif %}
+    <dl class="amulet-props">
+      <dt>Камни</dt>
+      <dd>{% for s in r.stones %}<b>{{ s.name }}</b>{% if s.note %} — {{ s.note }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>
+      {% if r.metal %}<dt>Металл</dt><dd>{{ r.metal }}</dd><dt>Цвет</dt><dd>{{ r.color }}</dd>{% endif %}
+      {% if r.symbol %}<dt>Символ</dt><dd>{{ r.symbol }}</dd><dt>Руна</dt><dd>{{ r.rune }}</dd><dt>Когда надевать</dt><dd>{{ r.day }}</dd><dt>На какую руку</dt><dd>{{ r.hand }}</dd>{% endif %}
+      {% if r.shop %}<dt>Где купить</dt><dd>{% for s in r.shop %}<a href="{{ s.url }}" target="_blank" rel="noopener nofollow">{{ s.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</dd>{% endif %}
+    </dl>
+    {% if r.locked %}
+      <div class="locked">
+        {% set next = TIERS[r.locked[0]] %}
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        {% if r.locked[0] == 1 %}Металл и цвет{% elif r.locked[0] == 2 %}Символы, руна, день и рука{% else %}Где купить{% endif %}
+        — в подписке «{{ next.name }}». <a href="/pricing">Посмотреть</a>
+      </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section class="chart-actions">
+  {% if not user %}<p class="muted">Карта сохранена по ссылке. <a href="/register">Зарегистрируйтесь</a>, чтобы она осталась в кабинете.</p>{% endif %}
+  <a class="btn ghost" href="/">Построить ещё одну</a>
+  {% if is_owner %}
+  <form method="post" action="/c/{{ row.slug }}/delete" onsubmit="return confirm('Удалить карту?')" class="inline">
+    <button class="btn ghost danger" type="submit">Удалить карту</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

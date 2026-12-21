@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Fatal Astro Map — натальная карта без сюсюканья{% endblock %}</title>
+  <meta name="description" content="Натальная карта с честными трактовками и амулетами под твои слабые места.">
+  <link rel="stylesheet" href="/static/css/app.css?v=1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      <span>Fatal Astro Map</span>
+    </a>
+    <nav>
+      <a href="/pricing">Подписка</a>
+      {% if user %}
+        <a href="/account">Кабинет</a>
+      {% else %}
+        <a href="/login">Войти</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot">
+    <p>Астрология — для развлечения и самоиронии. Решения принимайте головой, а не Меркурием.</p>
+    <p>Эфемериды: Swiss Ephemeris (AGPL). Города: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).
+      <a href="https://github.com/Nightdamn/fatalastromap">Исходный код</a>.</p>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

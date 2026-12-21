@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Натальная карта.<br>Без сюсюканья.</h1>
+  <p class="lead">Где ты родился, когда — и мы честно расскажем, что из этого вышло. И подберём амулеты на те места, где тонко.</p>
+</section>
+
+<form class="card birth-form" method="post" action="/chart" autocomplete="off" novalidate>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+  <label class="field">
+    <span>Имя или подпись карты</span>
+    <input name="name" maxlength="80" placeholder="Например: я, мама, бывший" value="{{ form.name or '' }}">
+  </label>
+
+  <div class="row">
+    <label class="field">
+      <span>Дата рождения <i>*</i></span>
+      <input name="birth_date" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"
+             data-mask="date" value="{{ form.birth_date or '' }}" required>
+    </label>
+    <label class="field">
+      <span>Время рождения <i>*</i></span>
+      <input name="birth_time" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5"
+             data-mask="time" value="{{ form.birth_time or '' }}">
+    </label>
+  </div>
+  <label class="check">
+    <input type="checkbox" name="time_unknown" value="1" {% if form.time_unknown %}checked{% endif %}>
+    <span>Время неизвестно — посчитаем на полдень, без домов и асцендента</span>
+  </label>
+
+  <label class="field city-field">
+    <span>Место рождения <i>*</i></span>
+    <input name="place" id="place" placeholder="Начните вводить город" value="{{ form.place or '' }}">
+    <ul class="suggest" id="suggest" hidden></ul>
+  </label>
+
+  <details class="coords" {% if form.lat and not form.tz %}open{% endif %}>
+    <summary>Координаты и часовой пояс</summary>
+    <div class="row">
+      <label class="field"><span>Широта</span>
+        <input name="lat" id="lat" inputmode="decimal" placeholder="55.7558" value="{{ form.lat or '' }}"></label>
+      <label class="field"><span>Долгота</span>
+        <input name="lon" id="lon" inputmode="decimal" placeholder="37.6173" value="{{ form.lon or '' }}"></label>
+    </div>
+    <label class="field"><span>Часовой пояс</span>
+      <input name="tz" id="tz" placeholder="Определим по координатам" value="{{ form.tz or '' }}"></label>
+    <p class="hint">Заполняется само, когда выбираете город. Если родились в деревне, которой нет в списке, — впишите координаты ближайшего места вручную, пояс определим сами.</p>
+  </details>
+
+  <button class="btn primary wide" type="submit">Построить карту</button>
+</form>
+
+{% if charts %}
+<section class="card">
+  <h2>Мои карты</h2>
+  <ul class="chart-list">
+    {% for c in charts %}
+    <li><a href="/c/{{ c.slug }}">{{ c.name or 'Без подписи' }}</a> <span class="muted">{{ c.birth_date }} · {{ c.place }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=1"></script>{% endblock %}

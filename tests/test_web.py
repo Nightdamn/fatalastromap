@@ -1,0 +1,49 @@
+"""Сквозная проверка сайта: построить карту, зарегистрироваться, оформить подписку."""
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app, base_url="http://testserver")
+
+
+def test_build_chart_as_guest_then_register_claims_it():
+    r = client.post("/chart", data={"name": "Тест", "birth_date": "01.01.2000", "birth_time": "15:00",
+                                     "place": "Москва", "lat": "55.7558", "lon": "37.6173", "tz": ""},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    url = r.headers["location"]
+    page = client.get(url)
+    assert page.status_code == 200
+    assert "Планеты" in page.text and "<svg" in page.text
+    assert "Europe/Moscow" in page.text            # пояс определился по координатам
+
+    r = client.post("/register", data={"email": "web@example.com", "password": "password123"},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    account = client.get("/account")
+    assert url.split("/")[-1] in account.text       # гостевая карта привязалась к аккаунту
+
+
+def test_bad_date_shows_error():
+    r = client.post("/chart", data={"birth_date": "31.02.2000", "birth_time": "12:00",
+                                     "lat": "55", "lon": "37"})
+    assert r.status_code == 422
+    assert "Такой даты не бывает" in r.text
+
+
+def test_foreign_origin_post_rejected():
+    r = client.post("/logout", headers={"origin": "https://evil.example"})
+    assert r.status_code == 403
+
+
+def test_pay_requires_login():
+    fresh = TestClient(app, base_url="http://testserver")
+    r = fresh.post("/pay/1", follow_redirects=False)
+    assert r.headers["location"] == "/register"
+
+
+def test_raw_mode_requires_adult_confirmation():
+    r = client.post("/mode", data={"mode": "raw"}, follow_redirects=False)
+    assert "fam_mode=raw" not in r.headers.get("set-cookie", "")
+    r = client.post("/mode", data={"mode": "raw", "adult": "1"}, follow_redirects=False)
+    assert "fam_mode=raw" in r.headers.get("set-cookie", "")
