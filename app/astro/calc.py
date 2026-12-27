@@ -167,3 +167,24 @@ def natal_chart(birth: Birth, at: tuple[float, float] | None = None) -> dict:
         "angles": angles,
         "aspects": find_aspects(points + angles),
     }
+
+
+# Реальные тела для режима «Небо» (фиктивные точки на небе не видны).
+SKY_BODIES = ["sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]
+
+
+def sky_view(jd: float, lat: float, lon: float) -> dict:
+    """Данные для вида неба над горизонтом (static/js/sky.js): местное звёздное время, широта,
+    наклон эклиптики и экваториальные координаты планет на дату (RA и Dec в градусах).
+
+    Звёзды из каталога даны на J2000, их прецессию к этой дате считает браузер (поле jd).
+    """
+    swe.set_ephe_path(EPHE_PATH)
+    lst = (swe.sidtime(jd) * 15 + lon) % 360          # видимое звёздное время в градусах
+    eps = swe.calc_ut(jd, swe.ECL_NUT)[0][0]           # истинный наклон эклиптики
+    bodies = []
+    for key, body, name, *_ in POINTS:
+        if key in SKY_BODIES:
+            xx = swe.calc_ut(jd, body, swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0]
+            bodies.append({"key": key, "name": name, "ra": round(xx[0], 3), "dec": round(xx[1], 3)})
+    return {"jd": round(jd, 5), "lst": round(lst, 3), "lat": round(lat, 4), "eps": round(eps, 4), "bodies": bodies}

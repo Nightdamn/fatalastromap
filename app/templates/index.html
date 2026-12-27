@@ -5,6 +5,8 @@
     <figure class="plate-fig">
       {{ sky.svg | safe }}
       <script type="application/json" id="wheel-info">{{ sky.info | tojson }}</script>
+      <script type="application/json" id="sky-params">{{ sky.params | tojson }}</script>
+      {% include "_sky.html" %}
       <figcaption>
         <b id="sky-title">Небо сейчас · {{ sky.place }}</b>
         <span>{{ sky.when }}</span>
@@ -90,4 +92,4 @@
 </section>
 
 {% endblock %}
-{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/wheel.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/wheel.js?v=2"></script><script src="/static/js/sky.js?v=1"></script>{% endblock %}

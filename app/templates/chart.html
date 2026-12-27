@@ -7,6 +7,8 @@
     <figure class="plate-fig">
       {{ svg | safe }}
       <script type="application/json" id="wheel-info">{{ info | tojson }}</script>
+      <script type="application/json" id="sky-params">{{ skyp | tojson }}</script>
+      {% include "_sky.html" %}
       <figcaption>
         <b>{{ row.name or 'Натальная карта' }}</b>
         <span>{{ row.birth_date[8:10] }}.{{ row.birth_date[5:7] }}.{{ row.birth_date[:4] }}{% if row.birth_time %}, {{ row.birth_time }}{% else %}, время неизвестно{% endif %}</span>
@@ -163,4 +165,4 @@
   {% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script><script src="/static/js/wheel.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script><script src="/static/js/wheel.js?v=2"></script><script src="/static/js/sky.js?v=1"></script>{% endblock %}

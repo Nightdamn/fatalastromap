@@ -1,6 +1,7 @@
-// Круг карты: нажатие на любой элемент (планета, знак, дом, ось, линия аспекта) открывает
-// карточку с кратким смыслом и ссылкой на трактовку. Данные карточек сервер кладёт в
-// <script type="application/json" id="wheel-info"> (app/wheel_info.py), ключи — data-el в SVG.
+// Круг карты: нажатие на любой элемент (планета, знак, дом, ось, линия аспекта, а в режиме
+// «Небо» — созвездие или звезда) открывает карточку с кратким смыслом и ссылкой на трактовку.
+// Данные карточек сервер кладёт в <script type="application/json" id="wheel-info"> (app/wheel_info.py),
+// ключи — атрибуты data-el в SVG. static/js/sky.js добавляет свои карточки через window.FamWheel.
 (function () {
   "use strict";
 
@@ -8,8 +9,9 @@
   var wheel = document.querySelector(".wheel");
   if (!src || !wheel) return;
   var info = JSON.parse(src.textContent);
+  var box = wheel.closest(".plate-fig") || wheel.parentNode;
 
-  // Карточка: одна на страницу, живёт рядом с кругом.
+  // Карточка: одна на страницу, живёт рядом с прибором.
   var card = document.createElement("aside");
   card.className = "wcard";
   card.setAttribute("role", "dialog");
@@ -37,8 +39,7 @@
     if (data.href && document.querySelector(data.href)) {
       link.hidden = false;
       link.href = data.href;
-      link.innerHTML = "";
-      link.appendChild(document.createTextNode(data.cta + " "));
+      link.textContent = data.cta + " ";
       link.insertAdjacentHTML("beforeend", '<svg class="gl" aria-hidden="true"><use href="#g-arrow"/></svg>');
     } else {
       link.hidden = true;
@@ -54,20 +55,20 @@
     card.hidden = true;
   }
 
-  wheel.addEventListener("click", function (e) {
+  box.addEventListener("click", function (e) {
     var el = e.target.closest("[data-el]");
-    if (el) { e.stopPropagation(); open(el); }
+    if (el && box.contains(el)) { e.stopPropagation(); open(el); }
   });
-  wheel.addEventListener("keydown", function (e) {
+  box.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
     var el = e.target.closest("[data-el]");
     if (el) { e.preventDefault(); open(el); }
   });
   q(".wcard-close").addEventListener("click", close);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !card.hidden) close(); });
-  // Тап мимо круга и карточки — закрыть.
+  // Тап мимо прибора и карточки — закрыть.
   document.addEventListener("click", function (e) {
-    if (!card.hidden && !card.contains(e.target) && !wheel.contains(e.target)) close();
+    if (!card.hidden && !card.contains(e.target) && !box.contains(e.target)) close();
   });
 
   // «Читать полностью»: плавно к трактовке и короткая подсветка, чтобы глаз нашёл место.
@@ -83,4 +84,6 @@
     target.classList.add("is-target");
     setTimeout(function () { target.classList.remove("is-target"); }, 2600);
   });
+
+  window.FamWheel = { info: info, open: open, close: close, box: box };
 })();

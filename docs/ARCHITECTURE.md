@@ -11,6 +11,8 @@
 | `app/chart_svg.py` | Расчёт → SVG-круг (прибор: сталь, латунь; у нажимаемых элементов `data-el`) | `astro`, `texts` |
 | `app/wheel_info.py` | Карточки круга: что показать по нажатию на планету, знак, дом, ось, аспект; ссылки на якоря трактовок | `texts` |
 | `app/static/js/wheel.js` | Карточка по нажатию на круг, переход к трактовке с подсветкой | — |
+| `app/static/js/sky.js` | Режим «Небо над горизонтом»: звёзды, созвездия, планеты над местом; вращение безеля | `calc.sky_view`, `static/data/sky.json` |
+| `scripts/build_sky_data.py` | Сборка `static/data/sky.json` из каталога d3-celestial | — |
 | `app/texts.py` | Расчёт → микропосты планет: сводка + знак + дом + аспекты | YAML (`content/interpretations/`, `content/meta.yaml`) |
 | `app/amulets.py` | Расчёт + уровень подписки → амулеты | `astro`, YAML |
 | `app/geo.py` | Поиск городов, ближайший город к точке, пояс по координатам, импорт GeoNames | БД, timezonefinder |

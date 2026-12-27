@@ -1,0 +1,14 @@
+      <div class="view-switch" role="group" aria-label="Что показывает прибор">
+        <button type="button" data-view="chart" aria-pressed="true">Карта</button>
+        <button type="button" data-view="sky" aria-pressed="false">Небо над горизонтом</button>
+      </div>
+      <div class="sky-box" data-sky hidden>
+        <div class="sky-stage"></div>
+        <div class="sky-controls">
+          <button type="button" class="sky-btn" data-turn="-45" aria-label="Повернуть небо против часовой">{{ glyph('rot-l', 'gl') }}</button>
+          <button type="button" class="sky-btn sky-north" data-turn="0">Север вверх</button>
+          <button type="button" class="sky-btn" data-turn="45" aria-label="Повернуть небо по часовой">{{ glyph('rot-r', 'gl') }}</button>
+        </div>
+        <p class="sky-facing" aria-live="polite"></p>
+        <p class="sky-note"></p>
+      </div>
