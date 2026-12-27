@@ -142,7 +142,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
         name = {"asc": "Асцендент", "mc": "Середина неба"}[a["key"]]
         body = text_of(f"{a['key']}.{a['sign']}")
         if body:
-            sections["angles"].append({"title": f"{name} {a['sign_in']}", "parts": [{"text": body}]})
+            sections["angles"].append({"anchor": f"a-{a['key']}", "title": f"{name} {a['sign_in']}", "parts": [{"text": body}]})
 
     for p in chart["points"]:
         if p["key"] not in PLANETS:
@@ -166,7 +166,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
             if partner_text:
                 parts.append({"label": partner_label, "text": partner_text})
         title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "") + (", ретроградный" if p["retro"] else "")
-        post = {"key": p["key"], "sign": p["sign"], "title": title,
+        post = {"key": p["key"], "anchor": f"p-{p['key']}", "sign": p["sign"], "title": title,
                 "summary": summary(p, house, seen), "parts": parts}
         posts[p["key"]] = post
         sections["planets"].append(post)
@@ -192,7 +192,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
             if house_text:
                 parts.append({"label": f"{house} дом · {house_name(house)}", "text": house_text})
         title = f"{p['name']} {p['sign_in']}" + (f", {house} дом" if house else "")
-        post = {"key": key, "section": p["name"], "title": title,
+        post = {"key": key, "anchor": f"k-{key}", "section": p["name"], "title": title,
                 "summary": summary(p, house, seen), "parts": parts}
         if key != "south_node":
             posts[key] = post
@@ -208,7 +208,8 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
             orb = asp["orb_text"].replace(".", ",")
             posts[first]["parts"].append({
                 "label": f"{asp['aspect_name'].capitalize()} с {INSTRUMENTAL[second]} · орбис {orb}",
-                "text": body, "nature": asp["nature"]})
+                "text": body, "nature": asp["nature"],
+                "anchor": "x-" + aspect_key(first, asp["aspect"], second)[len("aspect."):].replace(".", "-")})
 
     # Общий вывод по оси узлов — отдельным разделом после Северного и Южного узла.
     north, south = by_key["node"], by_key["south_node"]
@@ -226,7 +227,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
     if parts:
         title = f"Северный узел {north['sign_in']}, Южный {south['sign_in']}" + (
             f", {house} и {(house + 5) % 12 + 1} дом" if house else "")
-        sections["karmic"].append({"key": "node", "section": "Лунные узлы — общий вывод",
+        sections["karmic"].append({"key": "node", "anchor": "k-nodes", "section": "Лунные узлы — общий вывод",
                                    "title": title, "summary": None, "parts": parts})
 
     # Пустые дома: без планет — трактовка по знаку на куспиде.
@@ -238,7 +239,7 @@ def for_chart(chart: dict, mode: str = "clean", gender: str | None = None) -> di
                 continue
             body = text_of(f"cusp.house{h['num']}.{h['sign']}")
             if body:
-                sections["empty"].append({"key": h["sign"], "title": f"{h['num']} дом {h['sign_in']} · {house_name(h['num'])}",
+                sections["empty"].append({"key": h["sign"], "anchor": f"e-{h['num']}", "title": f"{h['num']} дом {h['sign_in']} · {house_name(h['num'])}",
                                           "parts": [{"text": body}]})
     # «Как это в тебе уживается»: Солнце и Луна, Солнце и Асцендент по стихиям — примиряют
     # черты, которые в отдельных трактовках звучат противоположно.

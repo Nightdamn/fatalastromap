@@ -43,6 +43,7 @@ GLYPHS = {
     "lock": '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     "share": '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v7h14v-7"/>',
     "arrow": '<path d="M4 12h16M14 6l6 6-6 6"/>',
+    "close": '<path d="M6 6l12 12M18 6 6 18"/>',
 }
 
 

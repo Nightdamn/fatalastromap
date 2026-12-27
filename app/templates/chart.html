@@ -6,6 +6,7 @@
   <div class="plate-in">
     <figure class="plate-fig">
       {{ svg | safe }}
+      <script type="application/json" id="wheel-info">{{ info | tojson }}</script>
       <figcaption>
         <b>{{ row.name or 'Натальная карта' }}</b>
         <span>{{ row.birth_date[8:10] }}.{{ row.birth_date[5:7] }}.{{ row.birth_date[:4] }}{% if row.birth_time %}, {{ row.birth_time }}{% else %}, время неизвестно{% endif %}</span>
@@ -109,12 +110,12 @@
       {% if key == 'empty' %}<p class="note">Дома без планет. В них нет драмы: эти сферы живут на автопилоте в стиле знака на куспиде.</p>{% endif %}
       {% for t in interp.sections[key] %}
         {% if key == 'karmic' %}<h2>{{ t.section }}</h2>{% endif %}
-        <article class="entry">
+        <article class="entry"{% if t.anchor %} id="{{ t.anchor }}"{% endif %}>
           <h3>{% if t.key %}{{ glyph(t.key, 'gl gl-head') }}{% endif %}{{ t.title }}</h3>
           {% if t.summary %}<p class="entry-sum">{{ t.summary }}</p>{% endif %}
           {% for part in t.parts %}
             {% if part.lead %}<p class="entry-lead">{{ part.lead }}</p>{% endif %}
-            {% if part.label %}<p class="entry-part">{% if part.nature %}<span class="asp-mark {{ part.nature }}"></span>{% endif %}{{ part.label }}</p>{% endif %}
+            {% if part.label %}<p class="entry-part"{% if part.anchor %} id="{{ part.anchor }}"{% endif %}>{% if part.nature %}<span class="asp-mark {{ part.nature }}"></span>{% endif %}{{ part.label }}</p>{% endif %}
             {% for para in part.text.split('\n\n') %}<p>{{ para }}</p>{% endfor %}
           {% endfor %}
         </article>
@@ -162,4 +163,4 @@
   {% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/chart.js?v=3"></script><script src="/static/js/confirm.js?v=1"></script><script src="/static/js/wheel.js?v=1"></script>{% endblock %}

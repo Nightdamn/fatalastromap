@@ -13,7 +13,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from . import accounts, amulets, billing, chart_svg, geo, geoip, texts
+from . import accounts, amulets, billing, chart_svg, geo, geoip, texts, wheel_info
 from .astro.calc import Birth, natal_chart
 from .glyphs import glyph, sprite
 from .config import settings
@@ -90,6 +90,7 @@ def sky_now(request: Request) -> dict:
     asc = chart["angles"][0] if chart["angles"] else None
     data = {
         "svg": chart_svg.render(chart, f"Небо сейчас, {place['name']}"),
+        "info": wheel_info.build(chart, natal=False),
         "place": place["name"],
         "when": local.strftime("%d.%m.%Y, %H:%M") + " по местному времени",
         "summary": f"Солнце {sun['sign_in']}, Луна {moon['sign_in']}"
@@ -212,6 +213,7 @@ def show_chart(request: Request, slug: str):
     tier = billing.user_tier(user["id"]) if user else 0
     mode = _mode(request)
     return page(request, "chart.html", row=row, chart=chart, svg=chart_svg.render(chart),
+                info=wheel_info.build(chart, mode, row.get("gender")),
                 interp=texts.for_chart(chart, mode, row.get("gender")),
                 amulets=amulets.recommend(chart, tier, mode, row.get("gender")),
                 is_owner=bool(user and row["user_id"] == user["id"]))

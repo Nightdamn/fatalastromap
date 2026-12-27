@@ -4,6 +4,7 @@
   <div class="plate-in">
     <figure class="plate-fig">
       {{ sky.svg | safe }}
+      <script type="application/json" id="wheel-info">{{ sky.info | tojson }}</script>
       <figcaption>
         <b id="sky-title">Небо сейчас · {{ sky.place }}</b>
         <span>{{ sky.when }}</span>
@@ -19,7 +20,7 @@
 </section>
 
 <section class="sheet">
-  <form class="order" method="post" action="/chart" autocomplete="off" novalidate data-birth>
+  <form class="order" id="order" method="post" action="/chart" autocomplete="off" novalidate data-birth>
     <h2 class="order-title">Заявка на карту</h2>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
@@ -89,4 +90,4 @@
 </section>
 
 {% endblock %}
-{% block scripts %}<script src="/static/js/form.js?v=3"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/form.js?v=3"></script><script src="/static/js/wheel.js?v=1"></script>{% endblock %}
